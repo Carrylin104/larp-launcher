@@ -2,9 +2,9 @@
 
 Carrylin104 的简体中文 Larp启动器，适用于 Windows x64。可以切换 Larp 运行库版本、导入和备份存档、调整画面与手柄提示，以及查看原生帧率和帧时间。
 
-[下载 Windows x64 安装包](https://github.com/Carrylin104/larp/releases/download/launcher-zh-v0.1.0/larp-launcher-zh-v0.1.0-win-x64.zip) · [发布页与校验文件](https://github.com/Carrylin104/larp/releases/tag/launcher-zh-v0.1.0) · [安装说明与源码](https://github.com/Carrylin104/larp/tree/launcher-zh/launcher-zh)
+[下载 Windows x64 安装包](https://github.com/Carrylin104/larp-launcher/releases/download/v0.1.0/larp-launcher-zh-v0.1.0-win-x64.zip) · [发布页与校验文件](https://github.com/Carrylin104/larp-launcher/releases/tag/v0.1.0) · [安装说明与源码](launcher-zh/)
 
-![Larp 启动器的版本管理页面](https://github.com/Carrylin104/larp/releases/download/launcher-zh-v0.1.0/launcher-version-management.png)
+![Larp 启动器的版本管理页面](https://github.com/Carrylin104/larp-launcher/releases/download/v0.1.0/launcher-version-management.png)
 
 ## 功能
 
@@ -15,6 +15,6 @@ Carrylin104 的简体中文 Larp启动器，适用于 Windows x64。可以切换
 
 ## 安装
 
-准备已配置的 [Windows 版 Larp](https://github.com/larpcity/larp/releases)、.NET Framework 4.8 和完整的本地游戏目录。退出游戏后，把安装包解压到 Larp 根目录，保留 `bin/launch.ps1` 的位置，再打开 `Larp 启动器.exe`。详细步骤见 [安装指南](https://github.com/Carrylin104/larp/tree/launcher-zh/launcher-zh#快速开始)。
+准备已配置的 [Windows 版 Larp](https://github.com/larpcity/larp/releases)、.NET Framework 4.8 和完整的本地游戏目录。退出游戏后，把安装包解压到 Larp 根目录，保留 `bin/launch.ps1` 的位置，再打开 `Larp 启动器.exe`。详细步骤见 [安装指南](launcher-zh/README.md#快速开始)。
 
-源码和安装包发布在 [Carrylin104/larp 的 `launcher-zh` 分支](https://github.com/Carrylin104/larp/tree/launcher-zh)。
+源码和构建脚本在本仓库的 [`launcher-zh` 目录](launcher-zh/)。也可以查看 [Larp Fork 中的启动器分支](https://github.com/Carrylin104/larp/tree/launcher-zh)。

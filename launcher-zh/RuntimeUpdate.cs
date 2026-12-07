@@ -1,0 +1,372 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
+
+namespace LarpLauncher
+{
+    internal sealed class RuntimeUpdate
+    {
+        private const int MaxBinaryBytes = 96 * 1024 * 1024;
+        private const long MaxAssetBytes = 768L * 1024 * 1024;
+        private const string Manifest = "manifest.txt";
+        private static readonly Regex ReservedName = new Regex(@"^(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        private static readonly Regex VersionTag = new Regex(
+            @"(?<![0-9])v?(?<tag>\d{1,4}\.\d{1,2}\.\d{1,3}(?:-[a-z][a-z0-9.\-]*)?)(?![0-9])",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        private static readonly Dictionary<string, string> KnownReleases = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "19FC91999B72310919D60695F386B18B99646D850A180068D52D428A4D73E633", "Enhanced v2" },
+            { "52BF7D27DF2B46CAC959A4959C11E70A65A5741B1B72EAFC216E0E1E00CF7C78", "v1.0.6" }
+        };
+
+        private readonly byte[] binary;
+        private readonly string archivePath, archiveHash;
+        private readonly Dictionary<string, string> assets;
+        private readonly string[] groups;
+        public readonly string SourceName, SHA256, Version;
+        public readonly bool HasChinese;
+
+        private RuntimeUpdate(byte[] binary, string sourceName, string declaredVersion,
+            string archivePath = null, string archiveHash = null, Dictionary<string, string> assets = null)
+        {
+            this.binary = binary;
+            this.archivePath = archivePath;
+            this.archiveHash = archiveHash;
+            this.assets = assets;
+            groups = assets == null ? new string[0] : assets.Keys.Select(key => key.Split('/')[0])
+                .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(key => key, StringComparer.OrdinalIgnoreCase).ToArray();
+            SourceName = sourceName;
+            string strings = ReadRuntimeStrings(binary);
+            HasChinese = SupportsChinese(strings);
+            using (var sha = System.Security.Cryptography.SHA256.Create())
+                SHA256 = Hex(sha.ComputeHash(binary));
+            Version = KnownVersion(SHA256) ?? declaredVersion;
+        }
+
+        public bool HasAssets { get { return groups.Length > 0; } }
+        public string AssetsDescription { get { return String.Join("、", groups); } }
+
+        public static bool Accepts(string path)
+        {
+            return Is(Path.GetExtension(path), ".zip") || Is(Path.GetExtension(path), ".exe");
+        }
+
+        public static RuntimeUpdate Read(string path)
+        {
+            path = Path.GetFullPath(path);
+            using (var input = File.OpenRead(path))
+            {
+                var fileName = Path.GetFileName(path);
+                if (Is(Path.GetExtension(path), ".exe"))
+                    return new RuntimeUpdate(ReadBinary(input, input.Length), fileName, IdentifyVersion(fileName));
+                if (!Is(Path.GetExtension(path), ".zip"))
+                    throw new IOException("请选择包含 larp.exe 的 ZIP，或直接选择 Larp 程序。");
+
+                string archiveHash = Fingerprint(input);
+                input.Position = 0;
+                using (var zip = new ZipArchive(input, ZipArchiveMode.Read, true))
+                {
+                    var candidates = zip.Entries.Where(e => Is(e.Name, "larp.exe") && EntryPath(e) != null).ToArray();
+                    var installedLayout = candidates.Where(e => Is(Path.GetFileName(Path.GetDirectoryName(EntryPath(e))), "bin")).ToArray();
+                    if (installedLayout.Length > 0) candidates = installedLayout;
+                    if (candidates.Length == 0) throw new IOException("ZIP 里找不到 larp.exe。");
+                    if (candidates.Length != 1) throw new IOException("ZIP 里有多个 larp.exe，请选择只含一个版本的更新包。");
+
+                    var entry = candidates[0];
+                    string runtimePath = EntryPath(entry);
+                    var label = IdentifyVersion(fileName) ?? IdentifyVersion(runtimePath);
+                    var assets = FindAssets(zip, runtimePath);
+                    using (var content = entry.Open())
+                        return new RuntimeUpdate(ReadBinary(content, entry.Length), fileName, label, path, archiveHash, assets);
+                }
+            }
+        }
+
+        public static string Fingerprint(string path)
+        {
+            if (!File.Exists(path)) return null;
+            using (var file = File.OpenRead(path))
+                return Fingerprint(file);
+        }
+
+        private static string Fingerprint(Stream stream)
+        {
+            using (var sha = System.Security.Cryptography.SHA256.Create()) return Hex(sha.ComputeHash(stream));
+        }
+
+        public static string KnownVersion(string sha)
+        {
+            string version;
+            return sha != null && KnownReleases.TryGetValue(sha, out version) ? version : null;
+        }
+
+        public static string ImportedVersion(GameFiles game, string fingerprint)
+        {
+            if (fingerprint == null) return null;
+            string value = new IniDocument(GameFiles.ReadText(game.RuntimeVersionsPath)).Get(fingerprint);
+            return value == "default" ? null : value;
+        }
+
+        public static bool HasBuiltInChinese(string path)
+        {
+            if (!File.Exists(path)) return false;
+            try
+            {
+                using (var file = File.OpenRead(path))
+                    return SupportsChinese(ReadRuntimeStrings(ReadBinary(file, file.Length)));
+            }
+            catch (IOException) { return false; }
+        }
+
+        public bool Install(GameFiles game, string expectedFingerprint)
+        {
+            return WithUpdateLock(game, delegate(RuntimeBundle bundle)
+            {
+                var existing = Fingerprint(game.RuntimePath(false));
+                if (!Is(existing, expectedFingerprint))
+                    throw new IOException("运行库版本刚发生变化。请再次选择更新包。");
+                if (Is(existing, SHA256) && !HasAssets) return false;
+                try
+                {
+                    bundle.Begin();
+                    StageAssets(bundle);
+                    var changes = groups.Where(name => !RuntimeBundle.SameContents(bundle.Active(name), bundle.Staged(name))).ToArray();
+                    if (Is(existing, SHA256) && changes.Length == 0) return false;
+                    StageBackup(bundle, existing, changes);
+                    var versions = new IniDocument(GameFiles.ReadText(game.RuntimeVersionsPath));
+                    versions.Set(null, SHA256, Version ?? "版本号未确认");
+                    File.WriteAllText(bundle.Staged(".larp-releases.ini"), versions.Text(), new UTF8Encoding(false));
+                    File.WriteAllBytes(bundle.Staged("larp.exe"), binary);
+                    EnsureGameIdle(game);
+                    bundle.Commit(changes.Concat(new[]
+                    {
+                        RuntimeBundle.BackupDirectory, "larp.previous.bak", ".larp-releases.ini", "larp.exe"
+                    }));
+                    return true;
+                }
+                finally { bundle.Recover(); }
+            });
+        }
+
+        public static bool Restore(GameFiles game)
+        {
+            return WithUpdateLock(game, delegate(RuntimeBundle bundle)
+            {
+                var backup = game.RuntimeBackupPath;
+                if (!File.Exists(backup)) throw new IOException("还没有可恢复的运行库备份。");
+                byte[] saved;
+                using (var file = File.OpenRead(backup)) saved = ReadBinary(file, file.Length);
+                ReadRuntimeStrings(saved);
+                string existing = Fingerprint(game.RuntimePath(false));
+                string backupRoot = bundle.Active(RuntimeBundle.BackupDirectory);
+                string[] changes = BackupAssets(backupRoot, Fingerprint(backup));
+                try
+                {
+                    bundle.Begin();
+                    foreach (string name in changes)
+                        RuntimeBundle.Copy(Path.Combine(backupRoot, name), bundle.Staged(name));
+                    StageBackup(bundle, existing, changes);
+                    File.WriteAllBytes(bundle.Staged("larp.exe"), saved);
+                    EnsureGameIdle(game);
+                    bundle.Commit(changes.Concat(new[]
+                    {
+                        RuntimeBundle.BackupDirectory, "larp.previous.bak", "larp.exe"
+                    }));
+                    return true;
+                }
+                finally { bundle.Recover(); }
+            });
+        }
+
+        public static void RecoverPending(GameFiles game)
+        {
+            var bundle = new RuntimeBundle(Path.GetDirectoryName(game.RuntimePath(false)));
+            if (bundle.Pending) WithUpdateLock(game, delegate { return false; });
+        }
+
+        private static bool WithUpdateLock(GameFiles game, Func<RuntimeBundle, bool> apply)
+        {
+            var directory = Path.GetDirectoryName(game.RuntimePath(false));
+            Directory.CreateDirectory(directory);
+            FileStream updateLock;
+            try
+            {
+                updateLock = new FileStream(Path.Combine(directory, ".larp-update.lock"), FileMode.OpenOrCreate,
+                    FileAccess.ReadWrite, FileShare.None);
+            }
+            catch (IOException e)
+            {
+                throw new IOException("另一个启动器正在启动游戏或更新运行库，请稍后重试。", e);
+            }
+            using (updateLock)
+            {
+                EnsureGameIdle(game);
+                var bundle = new RuntimeBundle(directory);
+                bundle.Recover();
+                return apply(bundle);
+            }
+        }
+
+        private static void EnsureGameIdle(GameFiles game)
+        {
+            if (game.IsGameRunning()) throw new IOException("游戏正在运行。关闭游戏后可安装或恢复版本。");
+        }
+
+        private static Dictionary<string, string> FindAssets(ZipArchive zip, string runtimePath)
+        {
+            var entries = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            int slash = runtimePath.LastIndexOf('/');
+            if (slash < 0 || !Is(Path.GetFileName(runtimePath.Substring(0, slash)), "bin")) return entries;
+            string prefix = runtimePath.Substring(0, slash + 1);
+            long total = 0;
+            foreach (var file in zip.Entries)
+            {
+                var path = EntryPath(file);
+                if (path == null || !path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;
+                var relative = path.Substring(prefix.Length);
+                int inner = relative.IndexOf('/');
+                string group = inner < 0
+                    ? RuntimeBundle.AssetFiles.FirstOrDefault(name => Is(name, relative))
+                    : RuntimeBundle.AssetDirectories.FirstOrDefault(name => Is(name, relative.Substring(0, inner)));
+                if (group == null) continue;
+                string target = inner < 0 ? group : group + relative.Substring(inner);
+                if (entries.ContainsKey(target)) throw new IOException("更新包包含重复的配套文件。");
+                if (file.Length < 0 || file.Length > MaxAssetBytes - total || entries.Count >= 4096)
+                    throw new IOException("更新包的配套文件超出大小或数量上限。");
+                entries.Add(target, file.FullName);
+                total += file.Length;
+            }
+            return entries;
+        }
+
+        private void StageAssets(RuntimeBundle bundle)
+        {
+            if (!HasAssets) return;
+            foreach (string group in groups)
+            {
+                // Shader replacements are versioned as a set. Keep extra plugins beside shared libraries.
+                if (!Is(group, "shader-replace") && RuntimeBundle.AssetDirectories.Contains(group))
+                    RuntimeBundle.Copy(bundle.Active(group), bundle.Staged(group));
+            }
+            using (var input = File.OpenRead(archivePath))
+            {
+                if (!Is(Fingerprint(input), archiveHash)) throw new IOException("导入的 ZIP 已被修改，请重新选择。");
+                input.Position = 0;
+                using (var zip = new ZipArchive(input, ZipArchiveMode.Read, true))
+                {
+                    var buffer = new byte[81920];
+                    foreach (var entry in assets)
+                    {
+                        var source = zip.GetEntry(entry.Value);
+                        string target = bundle.Staged(entry.Key.Replace('/', Path.DirectorySeparatorChar));
+                        Directory.CreateDirectory(Path.GetDirectoryName(target));
+                        using (var file = new FileStream(target, FileMode.Create, FileAccess.Write, FileShare.None))
+                        using (var content = source.Open())
+                        {
+                            long remaining = source.Length;
+                            while (remaining > 0)
+                            {
+                                int read = content.Read(buffer, 0, (int)Math.Min(remaining, buffer.Length));
+                                if (read == 0) throw new IOException("更新包的配套文件不完整。");
+                                file.Write(buffer, 0, read);
+                                remaining -= read;
+                            }
+                            if (content.ReadByte() != -1) throw new IOException("更新包的配套文件大小异常。");
+                        }
+                    }
+                }
+            }
+        }
+
+        private static void StageBackup(RuntimeBundle bundle, string previousHash, string[] assets)
+        {
+            if (previousHash == null) return;
+            var root = bundle.Staged(RuntimeBundle.BackupDirectory);
+            Directory.CreateDirectory(root);
+            foreach (string item in assets)
+                RuntimeBundle.Copy(bundle.Active(item), Path.Combine(root, item));
+            File.WriteAllLines(Path.Combine(root, Manifest), new[] { previousHash }.Concat(assets), new UTF8Encoding(false));
+            RuntimeBundle.Copy(bundle.Active("larp.exe"), bundle.Staged("larp.previous.bak"));
+        }
+
+        private static string[] BackupAssets(string root, string hash)
+        {
+            var manifest = Path.Combine(root, Manifest);
+            if (!File.Exists(manifest)) return new string[0];
+            var lines = File.ReadAllLines(manifest);
+            if (lines.Length == 0 || !Is(lines[0], hash)) return new string[0];
+            var names = lines.Skip(1).ToArray();
+            var allowed = RuntimeBundle.AssetDirectories.Concat(RuntimeBundle.AssetFiles);
+            if (names.Distinct(StringComparer.Ordinal).Count() != names.Length || names.Any(name => !allowed.Contains(name)))
+                throw new IOException("上一版的配套文件备份记录无效。");
+            return names;
+        }
+
+        private static byte[] ReadBinary(Stream stream, long length)
+        {
+            if (length < 256 || length > MaxBinaryBytes) throw new IOException("运行库文件大小异常。");
+            var data = new byte[(int)length];
+            int offset = 0;
+            while (offset < data.Length)
+            {
+                int count = stream.Read(data, offset, data.Length - offset);
+                if (count == 0) throw new IOException("运行库文件不完整。");
+                offset += count;
+            }
+            if (stream.ReadByte() != -1) throw new IOException("运行库大小与压缩包记录不匹配。");
+            return data;
+        }
+
+        private static string ReadRuntimeStrings(byte[] data)
+        {
+            int pe = BitConverter.ToInt32(data, 0x3c);
+            if (data[0] != 'M' || data[1] != 'Z' || pe < 0x40 || pe > data.Length - 26 ||
+                BitConverter.ToUInt32(data, pe) != 0x4550 || BitConverter.ToUInt16(data, pe + 4) != 0x8664 ||
+                BitConverter.ToUInt16(data, pe + 24) != 0x20b || (BitConverter.ToUInt16(data, pe + 22) & 0x2002) != 2)
+                throw new IOException("请选择 Windows x64 版 Larp 运行程序。");
+
+            var strings = Encoding.ASCII.GetString(data);
+            if (!strings.Contains("Run an Xbox Series title natively on Windows") ||
+                !strings.Contains("LARP_DATA_DIR") || !strings.Contains("LARP_CACHE_DIR"))
+                throw new IOException("文件特征与 Larp 运行程序不符。");
+            return strings;
+        }
+
+        private static bool SupportsChinese(string strings)
+        {
+            return strings.Contains("LARP_LANGUAGE") && strings.Contains("zh-CN");
+        }
+
+        private static string EntryPath(ZipArchiveEntry entry)
+        {
+            return ArchivePath(entry.FullName);
+        }
+
+        internal static string ArchivePath(string path)
+        {
+            string normalized = path.Replace('\\', '/');
+            if (normalized.Split('/').Any(part => part.Length == 0 || part.EndsWith(".") || part.EndsWith(" ") ||
+                part.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || ReservedName.IsMatch(part)))
+                return null;
+            return normalized;
+        }
+
+        private static string IdentifyVersion(string text)
+        {
+            var match = VersionTag.Match(Path.ChangeExtension(text, null));
+            if (!match.Success) return null;
+            string[] parts = Regex.Split(match.Groups["tag"].Value,
+                @"-(?:windows|win64|linux|nvidia|full|update)(?:-|$)", RegexOptions.IgnoreCase);
+            return "v" + parts[0];
+        }
+
+        private static string Hex(byte[] data) { return BitConverter.ToString(data).Replace("-", ""); }
+        private static bool Is(string a, string b) { return String.Equals(a, b, StringComparison.OrdinalIgnoreCase); }
+    }
+}

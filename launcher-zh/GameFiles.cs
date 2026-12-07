@@ -1,0 +1,361 @@
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.RegularExpressions;
+
+namespace LarpLauncher
+{
+    internal sealed class GraphicsOption
+    {
+        public readonly string Key, Section, Name, Description, Effect;
+        public readonly string[] Values;
+
+        private GraphicsOption(string[] fields)
+        {
+            Key = fields[0];
+            Section = fields[1];
+            Name = fields[2];
+            Description = fields[3];
+            Effect = fields[4];
+            Values = new[] { "default" }.Concat(fields[5].Split('|')).ToArray();
+        }
+
+        public bool Accepts(string value)
+        {
+            return Values.Contains(value, StringComparer.OrdinalIgnoreCase);
+        }
+
+        public static List<GraphicsOption> ReadCatalog()
+        {
+            var options = new List<GraphicsOption>();
+            using (var reader = new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("settings.tsv")))
+            {
+                string line;
+                while ((line = reader.ReadLine()) != null)
+                    options.Add(new GraphicsOption(line.Split('\t')));
+            }
+            return options;
+        }
+    }
+
+    internal sealed class IniDocument
+    {
+        private static readonly Regex Assignment = new Regex(
+            @"^(\s*(?<key>[^\s;#\[=]+)\s*=\s*)(?<value>[^;#]*?)(\s*(?:[;#].*)?)$",
+            RegexOptions.CultureInvariant);
+        private readonly List<string> lines;
+        private readonly string newline;
+        private readonly bool endsWithNewline;
+        internal readonly string Original;
+
+        public IniDocument(string text)
+        {
+            Original = text;
+            newline = text.IndexOf("\r\n", StringComparison.Ordinal) >= 0 ? "\r\n" : "\n";
+            endsWithNewline = text.EndsWith("\n", StringComparison.Ordinal) || text.Length == 0;
+            lines = text.Length == 0 ? new List<string>() : Regex.Split(text, @"\r?\n").ToList();
+            if (endsWithNewline && lines.Count != 0) lines.RemoveAt(lines.Count - 1);
+        }
+
+        private int Find(string key)
+        {
+            for (int i = lines.Count - 1; i >= 0; i--)
+            {
+                var match = Assignment.Match(lines[i]);
+                if (match.Success && String.Equals(match.Groups["key"].Value, key, StringComparison.Ordinal))
+                    return i;
+            }
+            return -1;
+        }
+
+        public string Get(string key)
+        {
+            int index = Find(key);
+            return index < 0 ? "default" : Assignment.Match(lines[index]).Groups["value"].Value.Trim();
+        }
+
+        public void Set(string section, string key, string value)
+        {
+            int index = Find(key);
+            if (index >= 0)
+            {
+                var part = Assignment.Match(lines[index]).Groups["value"];
+                lines[index] = lines[index].Substring(0, part.Index) + value +
+                    lines[index].Substring(part.Index + part.Length);
+                return;
+            }
+            var line = key + " = " + value;
+            if (section == null) { lines.Add(line); return; }
+            int start = lines.FindIndex(s => s.Trim() == "[" + section + "]");
+            if (start < 0)
+            {
+                if (lines.Count > 0) lines.Add("");
+                lines.Add("[" + section + "]");
+                lines.Add(line);
+                return;
+            }
+            int end = start + 1;
+            while (end < lines.Count && !lines[end].TrimStart().StartsWith("[", StringComparison.Ordinal)) end++;
+            while (end > start + 1 && String.IsNullOrWhiteSpace(lines[end - 1])) end--;
+            lines.Insert(end, line);
+        }
+
+        public string Text()
+        {
+            return String.Join(newline, lines) + (endsWithNewline && lines.Count != 0 ? newline : "");
+        }
+    }
+
+    internal sealed class GameFiles
+    {
+        private const string Title = "game_scarlett_master.exe";
+        private static readonly string[] Runtimes = { "larp", "larp-zhCN" };
+        public static readonly string[] PromptStyles = { "auto", "xbox", "playstation", "keys" };
+        private static readonly Encoding Utf8 = new UTF8Encoding(false, true);
+        private static readonly Regex CrashHeader = new Regex(
+            @"^unix time (?<time>\d+), process \d+\r?\n(?<reason>[^\r\n]+)", RegexOptions.Multiline);
+        private static readonly Regex ExceptionCode = new Regex(@"unhandled exception (?<code>0x[0-9a-f]+)", RegexOptions.IgnoreCase);
+        public readonly string Root;
+        public readonly SaveLibrary Saves;
+        public string SaveProfileId { get { return new IniDocument(ReadText(OptionsPath)).Get("save_profile").ToLowerInvariant(); } }
+        public string TitleDataPath
+        {
+            get
+            {
+                string id = SaveProfileId;
+                return Saves.TitleDirectory(SaveLibrary.IsId(id) && Saves.Ready(id) ? id : SaveLibrary.DefaultId);
+            }
+        }
+        public string SettingsPath { get { return Path.Combine(TitleDataPath, "settings.ini"); } }
+        public string OptionsPath { get { return Path.Combine(Root, "options.ini"); } }
+        public string LogPath { get { return Path.Combine(Root, "logs", "play.log"); } }
+        public string CrashPath { get { return Path.Combine(TitleDataPath, "crashes.log"); } }
+        public string SavePath { get { return Path.Combine(TitleDataPath, "saves"); } }
+        public string CachePath { get { return Path.Combine(Root, "cache"); } }
+        public string ScriptPath { get { return Path.Combine(Root, "bin", "launch.ps1"); } }
+        public string RuntimeBackupPath { get { return Path.Combine(Root, "bin", "larp.previous.bak"); } }
+        public string RuntimeVersionsPath { get { return Path.Combine(Root, "bin", ".larp-releases.ini"); } }
+        private string GameDirPath { get { return Path.Combine(Root, "game-dir.txt"); } }
+
+        public GameFiles(string root)
+        {
+            Root = Path.GetFullPath(root);
+            Saves = new SaveLibrary(Root);
+        }
+
+        public static string RuntimeName(bool chinese) { return (chinese ? Runtimes[1] : Runtimes[0]) + ".exe"; }
+        public string RuntimePath(bool chinese) { return Path.Combine(Root, "bin", RuntimeName(chinese)); }
+
+        public string GameDirectory()
+        {
+            var saved = ReadText(GameDirPath).Split(new[] { '\r', '\n' })[0].Trim();
+            return saved.Length == 0 && ValidGame(Root) ? Root : saved;
+        }
+
+        public static bool ValidGame(string folder)
+        {
+            return !String.IsNullOrWhiteSpace(folder) && File.Exists(Path.Combine(folder, Title));
+        }
+
+        public string SetGameDirectory(string folder)
+        {
+            folder = Path.GetFullPath(folder);
+            if (!ValidGame(folder)) throw new IOException("该目录里没有 " + Title + "。");
+            var old = ReadText(GameDirPath);
+            if (!String.Equals(old.Trim(), folder, StringComparison.OrdinalIgnoreCase))
+                WriteText(GameDirPath, old, folder + Environment.NewLine, new UTF8Encoding(true));
+            return folder;
+        }
+
+        public IniDocument ReadGraphics() { return new IniDocument(ReadText(SettingsPath)); }
+        public string FrameOverride() { return new IniDocument(ReadText(OptionsPath)).Get("frame_rate"); }
+
+        public void ClearFrameOverride()
+        {
+            var document = new IniDocument(ReadText(OptionsPath));
+            document.Set(null, "frame_rate", "default");
+            WriteText(OptionsPath, document.Original, document.Text());
+        }
+
+        public int PromptStyle()
+        {
+            var value = new IniDocument(ReadText(OptionsPath)).Get("prompt_style");
+            return Math.Max(0, Array.FindIndex(PromptStyles, style => Same(style, value)));
+        }
+
+        public void SetPromptStyle(int selection)
+        {
+            var document = new IniDocument(ReadText(OptionsPath));
+            document.Set(null, "prompt_style", PromptStyles[selection]);
+            WriteText(OptionsPath, document.Original, document.Text());
+        }
+
+        public void SelectSaveProfile(string id)
+        {
+            if (!SaveLibrary.IsId(id) || !Saves.Ready(id)) throw new IOException("这份存档档案已不存在。");
+            var document = new IniDocument(ReadText(OptionsPath));
+            document.Set(null, "save_profile", id);
+            WriteText(OptionsPath, document.Original, document.Text());
+        }
+
+        public void SaveGraphics(IEnumerable<GraphicsOption> catalog, IniDocument baseline, IDictionary<string, string> changes)
+        {
+            if (changes.Count == 0) return;
+            var current = ReadGraphics();
+            foreach (var option in catalog)
+            {
+                string value;
+                if (!changes.TryGetValue(option.Key, out value)) continue;
+                if (!option.Accepts(value)) throw new IOException(option.Name + "的值无效。");
+                string onDisk = current.Get(option.Key);
+                if (!Same(onDisk, baseline.Get(option.Key)) && !Same(onDisk, value))
+                    throw new IOException("游戏或其他程序修改了“" + option.Name + "”。请重新读取设置后再修改。");
+                current.Set(option.Section, option.Key, value);
+            }
+            WriteText(SettingsPath, current.Original, current.Text());
+        }
+
+        private static bool Same(string l, string r)
+        {
+            return String.Equals(l, r, StringComparison.OrdinalIgnoreCase);
+        }
+
+        public bool IsGameRunning()
+        {
+            foreach (string name in Runtimes)
+            {
+                var target = Path.Combine(Root, "bin", name + ".exe");
+                foreach (var process in Process.GetProcessesByName(name))
+                {
+                    using (process)
+                    {
+                        try
+                        {
+                            if (!process.HasExited && Same(process.MainModule.FileName, target)) return true;
+                        }
+                        catch (Win32Exception)
+                        {
+                            if (!process.HasExited) return true;
+                        }
+                        catch (InvalidOperationException) { }
+                    }
+                }
+            }
+            return false;
+        }
+
+        public ProcessStartInfo LaunchInfo(bool chinese, bool seriesS, bool intro, bool builtInLanguage = false)
+        {
+            string powershell = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
+            string language = builtInLanguage ? (chinese ? " -RuntimeLanguage zh-CN" : " -RuntimeLanguage en") :
+                (chinese ? " -Chinese" : "");
+            var start = new ProcessStartInfo(powershell,
+                "-NoProfile -ExecutionPolicy Bypass -File \"" + ScriptPath + "\"" +
+                language + (seriesS ? " -SeriesS" : "") + (intro ? " -Intro" : ""))
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                WorkingDirectory = Root
+            };
+            if (String.IsNullOrWhiteSpace(start.EnvironmentVariables["RUST_LOG"]))
+                start.EnvironmentVariables["RUST_LOG"] = "warn,larp_gpu::host=info";
+            return start;
+        }
+
+        internal static string ReadText(string path)
+        {
+            try
+            {
+                using (var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                using (var reader = new StreamReader(file, Utf8, true))
+                    return reader.ReadToEnd();
+            }
+            catch (FileNotFoundException) { return ""; }
+            catch (DirectoryNotFoundException) { return ""; }
+        }
+
+        public string LogTail()
+        {
+            var output = new StringBuilder();
+            AppendTail(output, LogPath, false);
+            AppendTail(output, LogPath + ".err", true);
+            return Regex.Replace(output.ToString(), "\u001B\\[[0-?]*[ -/]*[@-~]", "");
+        }
+
+        public string LatestCrash(out DateTimeOffset time)
+        {
+            time = default(DateTimeOffset);
+            var text = new StringBuilder();
+            AppendTail(text, CrashPath, false);
+            var entries = CrashHeader.Matches(text.ToString());
+            if (entries.Count == 0) return null;
+            var latest = entries[entries.Count - 1];
+            long seconds;
+            if (!Int64.TryParse(latest.Groups["time"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out seconds) ||
+                seconds < 0 || seconds > DateTimeOffset.MaxValue.ToUnixTimeSeconds()) return null;
+            time = DateTimeOffset.FromUnixTimeSeconds(seconds);
+            string reason = latest.Groups["reason"].Value;
+            if (reason.IndexOf("host GPU failure", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                var code = Regex.Match(reason, @"device removed: .*?\((0x[0-9a-f]+)\)", RegexOptions.IgnoreCase);
+                return code.Success ? "显卡设备中断（" + code.Groups[1].Value + "）" : "显卡设备中断";
+            }
+            var exception = ExceptionCode.Match(reason);
+            return exception.Success ? "游戏报告未处理的异常（" + exception.Groups["code"].Value + "）" : "Larp 记录了异常退出";
+        }
+
+        private static void AppendTail(StringBuilder to, string path, bool error)
+        {
+            try
+            {
+                using (var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                {
+                    const int maxBytes = 36000;
+                    file.Position = Math.Max(0, file.Length - maxBytes);
+                    using (var reader = new StreamReader(file, Encoding.UTF8, true))
+                    {
+                        if (file.Position > 0) reader.ReadLine();
+                        var text = reader.ReadToEnd();
+                        if (text.Length > 0)
+                        {
+                            if (error && to.Length > 0) to.AppendLine().AppendLine("──────── 运行诊断 ────────");
+                            to.Append(text);
+                        }
+                    }
+                }
+            }
+            catch (FileNotFoundException) { }
+            catch (DirectoryNotFoundException) { }
+        }
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern bool MoveFileEx(string existing, string destination, uint flags);
+
+        internal static void WriteText(string path, string expected, string content, Encoding encoding = null)
+        {
+            if (String.Equals(expected, content, StringComparison.Ordinal)) return;
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                File.WriteAllText(temporary, content, encoding ?? Utf8);
+                if (!String.Equals(ReadText(path), expected, StringComparison.Ordinal))
+                    throw new IOException("配置文件刚被其他程序修改。请重新读取后再保存。");
+                const uint replaceExisting = 1, writeThrough = 8;
+                if (!MoveFileEx(temporary, path, replaceExisting | writeThrough))
+                    throw new IOException("无法写入 " + Path.GetFileName(path) + "。", new Win32Exception());
+            }
+            finally
+            {
+                if (File.Exists(temporary)) File.Delete(temporary);
+            }
+        }
+    }
+}

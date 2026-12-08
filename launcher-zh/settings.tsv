@@ -1,14 +1,14 @@
-resolution	picture	输出分辨率	游戏窗口和画面的输出尺寸。内部渲染分辨率由渲染比例或超分辨率模式决定。	restart	3840x2160|2560x1440|1920x1080|1664x936|1280x720
+﻿resolution	picture	输出分辨率	游戏窗口和画面的输出尺寸。内部渲染分辨率由渲染比例或超分辨率模式决定。	restart	5120x1440|3440x1440|3840x2160|2560x1440|1920x1080|1664x936|1280x720
 frame_rate	picture	帧率上限	游戏每秒尝试渲染的帧数，也决定游戏时钟的最小步长。	live	30|40|60
-upscaler	picture	超分辨率技术	可选 NVIDIA DLSS 或 AMD FSR。关闭后使用游戏自带的缩放，按输出尺寸的三分之二渲染。	reset	off|dlss|fsr
-upscaler_mode	picture	超分辨率模式	内部渲染比例。质量约 67%，平衡 58%，性能 50%，超级性能约 33%。	reset	quality|balanced|performance|ultra performance
+upscaler	picture	超分辨率技术	可选 NVIDIA DLSS、AMD FSR 或 DittoSR，实际可用性取决于运行环境。关闭时走游戏渲染比例。	reset	off|dlss|fsr|dittosr
+upscaler_mode	picture	超分辨率模式	档位标注的是内部每边相对输出尺寸的比例，不是总像素比例。	reset	native|ultra quality|quality|balanced|performance|ultra performance
 upscaler_sharpening	picture	超分辨率锐化	调整缩放后的锐化强度。DLSS 使用 NVIDIA 锐化，FSR 使用自己的锐化。	live	off|0.1|0.2|0.3|0.4|0.5|0.6|0.7|0.8|0.9|1
 exposure	picture	曝光补偿（EV）	实时调整最终画面的亮度，范围为 -2.0 至 +2.0 EV。	live	-2.0|-1.5|-1.0|-0.75|-0.5|-0.25|0.0|+0.25|+0.5|+0.75|+1.0|+1.5|+2.0
 frame_generation	picture	帧生成	在原生帧之间插入额外画面。可用倍率取决于显卡、运行库和帧生成技术。	live	off|2x|3x|4x|5x|6x
-frame_generator	picture	帧生成技术	选择 DLSS 或 FSR 来生成额外画面，可与任一超分辨率技术搭配。	live	dlss|fsr
+frame_generator	picture	帧生成技术	选择帧生成技术。可用性取决于运行环境，本项不会自动启用帧生成。	live	dlss|fsr|mvfg|ditto
 reflex	picture	NVIDIA Reflex	降低输入延迟。增强模式还会让 NVIDIA 显卡维持高频。	live	off|on|boost
 texture_detail	picture	纹理细节	降低流送纹理的细节等级以节省显存。按 F9 可查看显存占用。	live	full|1 level down|2 levels down
-scaling_mode	picture	游戏渲染比例	游戏内部渲染尺寸与输出尺寸的比值。启用 DLSS 或 FSR 时以其模式为准。	reset	1/1|1/2|2/3|3/4|4/5|5/6|7/8|9/10|11/12|14/15|29/30
+scaling_mode	picture	游戏渲染比例	游戏内部渲染尺寸与输出尺寸的比值。启用 DLSS、FSR 或 DittoSR 后，以超分档位为准。	reset	1/1|1/2|2/3|3/4|4/5|5/6|7/8|9/10|11/12|14/15|29/30
 taa	picture	时间抗锯齿	调整游戏自带的时间抗锯齿。0 为关闭，1 为游戏默认值。	reset	0|1|2
 motion_blur	picture	动态模糊	设置游戏运动时是否呈现模糊效果。	reset	off|on
 motion_blur_limit	picture	动态模糊上限	限制动态模糊的最大长度，游戏默认值为 16。	live	4|8|12|16|24|32

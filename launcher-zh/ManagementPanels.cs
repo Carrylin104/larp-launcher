@@ -1,4 +1,4 @@
-using Microsoft.Win32;
+﻿using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -37,7 +37,8 @@ namespace LarpLauncher
         private UIElement OfficialPane()
         {
             var panel = new StackPanel();
-            panel.Children.Add(Text("官方 Windows NVIDIA 版本", 16, "AccentInk", true));
+            panel.Children.Add(Text("手动安装 · Windows NVIDIA 稳定包", 16, "AccentInk", true));
+            var sourceHint=Text("此处仅列入通过校验的 Windows NVIDIA 正式发布包。选择目录或检查更新不会下载、切换运行库。",12,"Muted");sourceHint.TextWrapping=TextWrapping.Wrap;panel.Children.Add(sourceHint);
             officialPicker = new ComboBox { Margin = new Thickness(0, 10, 0, 0) };
             AutomationProperties.SetName(officialPicker, "选择官方 Larp 版本");
             panel.Children.Add(officialPicker);
@@ -46,10 +47,10 @@ namespace LarpLauncher
             officialPackage.Margin = new Thickness(0, 8, 0, 0);
             panel.Children.Add(officialPackage);
             var actions = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
-            refreshOfficial = Button("检查新版本", CheckOfficialReleases);
+            // Refresh belongs to the read-only directory above.
             switchOfficial = Button("下载并切换", DownloadOfficialRelease, "Primary");
             cancelOfficial = Button("取消下载", delegate { if (officialDownload != null) officialDownload.Cancel(); });
-            foreach (var action in new[] { refreshOfficial, switchOfficial, cancelOfficial })
+            foreach (var action in new[] { switchOfficial, cancelOfficial })
             {
                 action.Margin = new Thickness(0, 0, 8, 6);
                 actions.Children.Add(action);
@@ -76,17 +77,18 @@ namespace LarpLauncher
             if (officialPicker == null) return;
             officialPicker.ItemsSource = releases;
             if (releases.Length > 0)
-                officialPicker.SelectedItem = releases.FirstOrDefault(release => release.Tag == chosenRelease) ?? releases[0];
+                officialPicker.SelectedItem = releases.FirstOrDefault(release => release.Tag == chosenRelease) ; // checking/browsing never chooses an install target
         }
 
         private void RefreshOfficialControls()
         {
+            UpdateDirectory();
             if (officialPicker == null) return;
             var selected = officialPicker.SelectedItem as OfficialRelease;
             bool downloading = officialDownload != null;
             officialPicker.IsEnabled = releases.Length > 0 && !updating;
             refreshOfficial.IsEnabled = !checkingReleases && !updating;
-            switchOfficial.IsEnabled = selected != null && !busy && !updating;
+            switchOfficial.IsEnabled = DirectoryCurrent() && !checkingReleases && selected != null && !busy && !updating && !StableWindows.Eq(selected.Tag,verifiedRuntimeTag);
             cancelOfficial.Visibility = downloading && !installingOfficial ? Visibility.Visible : Visibility.Collapsed;
             cancelOfficial.IsEnabled = downloading && !officialDownload.IsCancellationRequested;
             officialProgress.Visibility = downloading ? Visibility.Visible : Visibility.Collapsed;
@@ -94,51 +96,28 @@ namespace LarpLauncher
             officialProgress.Value = Math.Min(1, downloadFraction);
             if (selected != null)
             {
-                string relation = selected.Tag == installedLabel ? "已安装" : selected == releases.FirstOrDefault() ? "最新稳定版" : "历史稳定版";
-                var package = selected.PackageFor(installedLabel);
+                string relation = !DirectoryCurrent()?"上次目录记录（需重查后安装）":StableWindows.Eq(selected.Tag,verifiedRuntimeTag) ? "运行程序指纹一致，无需重装" : officialSnapshot!=null && officialSnapshot.Latest!=null && selected.Tag==officialSnapshot.Latest.Tag ? "官方稳定版" : "正式发布包";
+                var package = selected.PackageFor(verifiedRuntimeTag,completeRuntimeBase);
                 officialPackage.Text = relation + "    " + (package == selected.Full ? "完整包 " : "更新包 ") +
                     (package.Size / 1048576d).ToString("0.0", CultureInfo.InvariantCulture) + " MB";
-                switchOfficial.Content = selected.Tag == installedLabel ? "重新安装" : "下载并切换";
+                switchOfficial.Content = StableWindows.Eq(selected.Tag,verifiedRuntimeTag) ? "已是此版本" : package==selected.Update?"下载更新包并切换…":"下载完整包并切换…";
             }
-            else officialPackage.Text = checkingReleases ? "正在读取 GitHub 发布列表…" : "选择版本后可下载、校验并安装。";
+            else officialPackage.Text = checkingReleases ? "正在读取 GitHub 发布列表…" : DirectoryCurrent()?"上方只查询，不会下载。需要手动安装时，在这里另选一个可校验的稳定包。": (verifiedRuntimeTag==StableWindows.Current?"本机指纹与 v1.2.4 相符；查看上方官方目录以判断是否有更新。":"没有经过在线核验的发布列表，未选择任何下载。");
             officialStatus.Text = releaseMessage;
             officialStatus.Foreground = Brush(releaseError ? "Error" : "Muted");
             officialStatus.Visibility = String.IsNullOrEmpty(releaseMessage) ? Visibility.Collapsed : Visibility.Visible;
         }
 
-        private async void CheckOfficialReleases()
-        {
-            if (checkingReleases || updating) return;
-            checkingReleases = true;
-            checkedReleases = true;
-            releaseMessage = "";
-            RefreshOfficialControls();
-            try
-            {
-                releases = await Task.Run(() => ReleaseCatalog.Fetch(CancellationToken.None));
-                FillReleaseList();
-                releaseError = false;
-                releaseMessage = installedLabel == releases[0].Tag ? "已安装最新稳定版。" :
-                    "最新稳定版 " + releases[0].Tag + " 可安装。";
-            }
-            catch (Exception e)
-            {
-                releaseError = true;
-                releaseMessage = "无法读取 GitHub 发布列表。可以重试，或在下方导入更新包。" +
-                    (e is System.Net.WebException ? "" : " " + e.Message);
-            }
-            finally { checkingReleases = false; RefreshOfficialControls(); }
-        }
-
         private async void DownloadOfficialRelease()
         {
-            if (updating || officialPicker == null) return;
+            if (updating || !DirectoryCurrent() || checkingReleases || officialPicker == null) return;
             var selected = officialPicker.SelectedItem as OfficialRelease;
-            if (selected == null) return;
+            if (selected == null || StableWindows.Eq(selected.Tag,verifiedRuntimeTag)) return;
             try { RequireIdle(); }
             catch (Exception e) { Say(e.Message, true); return; }
             string expected = installedFingerprint;
-            var package = selected.PackageFor(installedLabel);
+            var package = selected.PackageFor(verifiedRuntimeTag,completeRuntimeBase);
+            if(MessageBox.Show(this,"要从 larpcity/larp 下载 "+selected.Tag+" 的"+(package==selected.Update?"增量包":"完整包")+"并切换运行库吗？现有启动脚本、options.ini 和存档不会被包覆盖。","确认切换运行库",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
             var token = new CancellationTokenSource();
             officialDownload = token;
             downloadFraction = 0;
@@ -164,7 +143,7 @@ namespace LarpLauncher
                 RequireIdle();
                 bool changed = await Task.Run(() => RuntimeUpdate.Read(path).Install(game, expected));
                 ReadInstalledRuntime();
-                if (changed && installedFromPackage && !builtInLanguage) runtime.SelectedIndex = 1;
+                if (changed && detectedScript==ScriptKind.Enhanced && installedFromPackage && !builtInLanguage && !File.Exists(game.RuntimePath(true))) runtime.SelectedIndex = 1;
                 availableUpdate = null;
                 releaseMessage = changed ? "已安装 " + selected.Tag + "。可通过“恢复上一版”回退。" :
                     selected.Tag + " 和配套文件已安装。";
@@ -256,7 +235,8 @@ namespace LarpLauncher
             if (savePicker == null) return;
             activeSave.Text = "当前使用  " + profileName;
             var selected = savePicker.SelectedItem as SaveProfile;
-            useSave.IsEnabled = !busy && !saveBusy && selected != null && (current == null || selected.Id != current.Id);
+            useSave.IsEnabled = detectedScript==ScriptKind.Enhanced && !busy && !saveBusy && selected != null && (current == null || selected.Id != current.Id);
+            if(detectedScript!=ScriptKind.Enhanced)useSave.ToolTip="分档启动仅由本机增强脚本支持；已有存档不会被修改。";
             openSave.IsEnabled = selected != null && Directory.Exists(selected.TitleDirectory);
             backupSave.IsEnabled = !busy && !saveBusy && current != null;
             pickSave.IsEnabled = !saveBusy;

@@ -4,6 +4,12 @@
 
 [项目主页](../README.md) · [下载 Windows x64](https://github.com/Carrylin104/larp-launcher/releases/download/v0.1.0/larp-launcher-zh-v0.1.0-win-x64.zip) · [发布页与校验文件](https://github.com/Carrylin104/larp-launcher/releases/tag/v0.1.0) · [Larp 上游指南](https://github.com/larpcity/larp/blob/main/docs/setup-and-quickstart.md)
 
+## v0.18 的官方版本目录
+
+在「版本管理」点击「检查官方更新」，可筛选正式发行、预发布版（RC）、仅源码标签及 Windows NVIDIA 包。如果无法识别本机版本，可以选中已知版本并设为比较基准。该操作只查询 Larp 官方目录，不会自动下载安装，不会更新启动器本身。旧版安装包的按钮和界面可能不同。
+
+从 v0.18 源码构建时，构建脚本会把两份适配脚本输出到 EXE 同目录；使用首页预设时请保留这些脚本。
+
 ## 快速开始
 
 1. 准备 64 位 Windows、.NET Framework 4.8、已配置的 Larp 运行库，以及完整的本地游戏目录。运行库从 [Larp 上游发布页](https://github.com/larpcity/larp/releases)获取。

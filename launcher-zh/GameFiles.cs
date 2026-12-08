@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -54,9 +54,12 @@ namespace LarpLauncher
         private readonly string newline;
         private readonly bool endsWithNewline;
         internal readonly string Original;
+        internal string SourcePath;
+        private readonly bool ignoreCase;
 
-        public IniDocument(string text)
+        public IniDocument(string text, bool ignoreCase = false)
         {
+            this.ignoreCase = ignoreCase;
             Original = text;
             newline = text.IndexOf("\r\n", StringComparison.Ordinal) >= 0 ? "\r\n" : "\n";
             endsWithNewline = text.EndsWith("\n", StringComparison.Ordinal) || text.Length == 0;
@@ -69,7 +72,7 @@ namespace LarpLauncher
             for (int i = lines.Count - 1; i >= 0; i--)
             {
                 var match = Assignment.Match(lines[i]);
-                if (match.Success && String.Equals(match.Groups["key"].Value, key, StringComparison.Ordinal))
+                if (match.Success && String.Equals(match.Groups["key"].Value, key, ignoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
                     return i;
             }
             return -1;
@@ -113,7 +116,7 @@ namespace LarpLauncher
         }
     }
 
-    internal sealed class GameFiles
+    internal sealed partial class GameFiles
     {
         private const string Title = "game_scarlett_master.exe";
         private static readonly string[] Runtimes = { "larp", "larp-zhCN" };
@@ -124,7 +127,7 @@ namespace LarpLauncher
         private static readonly Regex ExceptionCode = new Regex(@"unhandled exception (?<code>0x[0-9a-f]+)", RegexOptions.IgnoreCase);
         public readonly string Root;
         public readonly SaveLibrary Saves;
-        public string SaveProfileId { get { return new IniDocument(ReadText(OptionsPath)).Get("save_profile").ToLowerInvariant(); } }
+        public string SaveProfileId { get { return new IniDocument(ReadText(OptionsPath), true).Get("save_profile").ToLowerInvariant(); } }
         public string TitleDataPath
         {
             get
@@ -174,33 +177,69 @@ namespace LarpLauncher
             return folder;
         }
 
-        public IniDocument ReadGraphics() { return new IniDocument(ReadText(SettingsPath)); }
-        public string FrameOverride() { return new IniDocument(ReadText(OptionsPath)).Get("frame_rate"); }
+        public IniDocument ReadGraphics()
+        {
+            string path = SettingsPath;
+            return new IniDocument(ReadText(path)) { SourcePath = path };
+        }
+        public string FrameOverride() { return new IniDocument(ReadText(OptionsPath), true).Get("frame_rate"); }
 
         public void ClearFrameOverride()
         {
-            var document = new IniDocument(ReadText(OptionsPath));
+            RequireEnhancedScript();
+            var document = new IniDocument(ReadText(OptionsPath), true);
             document.Set(null, "frame_rate", "default");
             WriteText(OptionsPath, document.Original, document.Text());
         }
 
+        // UI-only preference. Unsupported scripts reject extra options.ini keys; never write them there.
+        private string PendingPromptPath { get { return Path.Combine(Root, ".larp-launcher", "prompt-choice.ini"); } }
+        internal int RememberedPrompt()
+        {
+            try {
+                var f = new FileInfo(PendingPromptPath);
+                if (!f.Exists || f.Length > 80) return -1;
+                string value = ReadText(f.FullName).Trim();
+                return Array.FindIndex(PromptStyles, style => Same(style, value));
+            }
+            catch (IOException) { return -1; }
+            catch (UnauthorizedAccessException) { return -1; }
+            catch (DecoderFallbackException) { return -1; }
+        }
+        private static string CheckedPrompt(int index)
+        {
+            if (index < 0 || index >= PromptStyles.Length) throw new ArgumentOutOfRangeException("index");
+            return PromptStyles[index];
+        }
+        internal void RememberPrompt(int selection)
+        {
+            string value = CheckedPrompt(selection);
+            WriteText(PendingPromptPath, ReadText(PendingPromptPath), value + Environment.NewLine);
+        }
+        internal void ClearRememberedPrompt()
+        {
+            if (RememberedPrompt() >= 0) WriteText(PendingPromptPath, ReadText(PendingPromptPath), "");
+        }
+
         public int PromptStyle()
         {
-            var value = new IniDocument(ReadText(OptionsPath)).Get("prompt_style");
+            var value = new IniDocument(ReadText(OptionsPath), true).Get("prompt_style");
             return Math.Max(0, Array.FindIndex(PromptStyles, style => Same(style, value)));
         }
 
         public void SetPromptStyle(int selection)
         {
-            var document = new IniDocument(ReadText(OptionsPath));
-            document.Set(null, "prompt_style", PromptStyles[selection]);
+            RequireEnhancedScript();
+            var document = new IniDocument(ReadText(OptionsPath), true);
+            document.Set(null, "prompt_style", CheckedPrompt(selection));
             WriteText(OptionsPath, document.Original, document.Text());
         }
 
         public void SelectSaveProfile(string id)
         {
+            RequireEnhancedScript();
             if (!SaveLibrary.IsId(id) || !Saves.Ready(id)) throw new IOException("这份存档档案已不存在。");
-            var document = new IniDocument(ReadText(OptionsPath));
+            var document = new IniDocument(ReadText(OptionsPath), true);
             document.Set(null, "save_profile", id);
             WriteText(OptionsPath, document.Original, document.Text());
         }
@@ -208,7 +247,11 @@ namespace LarpLauncher
         public void SaveGraphics(IEnumerable<GraphicsOption> catalog, IniDocument baseline, IDictionary<string, string> changes)
         {
             if (changes.Count == 0) return;
-            var current = ReadGraphics();
+            string profile;
+            string path = ActiveGraphicsPath(out profile);
+            if (!String.Equals(path, baseline.SourcePath, StringComparison.OrdinalIgnoreCase))
+                throw new IOException("当前存档档案与编辑时不同。请重新读取后再保存，不会写入其他档案。");
+            var current = new IniDocument(ReadText(path));
             foreach (var option in catalog)
             {
                 string value;
@@ -219,7 +262,7 @@ namespace LarpLauncher
                     throw new IOException("游戏或其他程序修改了“" + option.Name + "”。请重新读取设置后再修改。");
                 current.Set(option.Section, option.Key, value);
             }
-            WriteText(SettingsPath, current.Original, current.Text());
+            WithGraphicsLock(profile, delegate { SaveRecoverable(path, profile, current.Original, current.Text()); });
         }
 
         private static bool Same(string l, string r)
@@ -251,13 +294,16 @@ namespace LarpLauncher
             return false;
         }
 
-        public ProcessStartInfo LaunchInfo(bool chinese, bool seriesS, bool intro, bool builtInLanguage = false)
+        public ProcessStartInfo LaunchInfo(bool chinese, bool seriesS, bool intro, bool builtInLanguage = false, bool namedHome = false)
         {
             string powershell = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
-            string language = builtInLanguage ? (chinese ? " -RuntimeLanguage zh-CN" : " -RuntimeLanguage en") :
+            ScriptKind kind=DetectScript();
+            if(kind!=ScriptKind.Enhanced && kind!=ScriptKind.Stock124)throw new IOException("未识别启动脚本，未生成启动命令。");
+            if(kind==ScriptKind.Stock124 && chinese)throw new IOException("官方标准脚本不支持指定中文参数。");
+            string language = kind==ScriptKind.Stock124?"":builtInLanguage ? (chinese ? " -RuntimeLanguage zh-CN" : " -RuntimeLanguage en") :
                 (chinese ? " -Chinese" : "");
             var start = new ProcessStartInfo(powershell,
-                "-NoProfile -ExecutionPolicy Bypass -File \"" + ScriptPath + "\"" +
+                "-NoProfile -ExecutionPolicy Bypass -File \"" + (namedHome?HomeAdapter(kind,chinese&&!builtInLanguage):ScriptPath) + "\"" +
                 language + (seriesS ? " -SeriesS" : "") + (intro ? " -Intro" : ""))
             {
                 UseShellExecute = false,

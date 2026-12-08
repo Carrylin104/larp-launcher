@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
@@ -103,7 +103,7 @@ namespace LarpLauncher
         public static string KnownVersion(string sha)
         {
             string version;
-            return sha != null && KnownReleases.TryGetValue(sha, out version) ? version : null;
+            return StableWindows.Verified(sha) ?? (sha != null && KnownReleases.TryGetValue(sha, out version) ? version : null);
         }
 
         public static string ImportedVersion(GameFiles game, string fingerprint)

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -40,11 +40,9 @@ namespace LarpLauncher
             Update = update;
         }
 
-        public ReleasePackage PackageFor(string installed)
+        public ReleasePackage PackageFor(string verifiedInstalled, bool hasBase = false)
         {
-            Version current;
-            if (Update != null && Version.TryParse((installed ?? "").TrimStart('v'), out current) &&
-                current.Major == Number.Major && current.Minor == Number.Minor && Number.Build == current.Build + 1)
+            if (Update != null && hasBase && StableWindows.Eq(Tag,StableWindows.Current) && StableWindows.Eq(verifiedInstalled,StableWindows.Prior))
                 return Update;
             return Full;
         }
@@ -56,30 +54,12 @@ namespace LarpLauncher
     {
         private const long MaxPackageSize = 1024L * 1024 * 1024;
         private const int MaxJsonChars = 4 * 1024 * 1024;
-        private static readonly Uri Endpoint = new Uri("https://api.github.com/repos/larpcity/larp/releases?per_page=50");
         private static readonly Regex StableTag = new Regex(@"^v\d+\.\d+\.\d+$", RegexOptions.CultureInvariant);
         private static readonly Regex HashFormat = new Regex(@"^[0-9a-f]{64}$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         public static OfficialRelease[] Fetch(CancellationToken cancellation)
         {
-            var request = Request(Endpoint);
-            request.Accept = "application/vnd.github+json";
-            request.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
-            using (cancellation.Register(request.Abort))
-            using (var response = (HttpWebResponse)request.GetResponse())
-            using (var reader = new StreamReader(response.GetResponseStream(), Encoding.UTF8))
-            {
-                var text = new StringBuilder();
-                var buffer = new char[8192];
-                int read;
-                while ((read = reader.Read(buffer, 0, buffer.Length)) != 0)
-                {
-                    cancellation.ThrowIfCancellationRequested();
-                    if (text.Length + read > MaxJsonChars) throw new IOException("官方版本列表大小异常。");
-                    text.Append(buffer, 0, read);
-                }
-                return Parse(text.ToString());
-            }
+            return InventoryCatalog.Fetch(cancellation).Rows.Where(r=>r.Install!=null).Select(r=>r.Install).OrderByDescending(r=>r.Number).ToArray();
         }
 
         internal static OfficialRelease[] Parse(string text)
@@ -93,7 +73,7 @@ namespace LarpLauncher
                 if (release == null || release.draft || release.prerelease || !StableTag.IsMatch(release.tag_name ?? "") ||
                     !Version.TryParse(release.tag_name.Substring(1), out number)) continue;
                 var full = FindPackage(release, "FULL");
-                if (full == null) continue;
+                if (full == null) { if(StableWindows.Eq(release.tag_name,StableWindows.Current))throw new IOException("v1.2.4 官方 FULL 包的摘要、大小或来源与已核验记录不符，未使用旧版替代。"); continue; }
                 var update = FindPackage(release, "UPDATE");
                 accepted.Add(new OfficialRelease(release.tag_name, number, full, update));
             }
@@ -102,7 +82,7 @@ namespace LarpLauncher
                 .Select(group => group.First()).ToArray();
         }
 
-        private static ReleasePackage FindPackage(ReleaseJson release, string kind)
+        internal static ReleasePackage FindPackage(ReleaseJson release, string kind)
         {
             var expected = new Regex("^larp-" + Regex.Escape(release.tag_name) + @"-windows(?:-nvidia)?-" +
                 kind + @"\.zip$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
@@ -111,9 +91,9 @@ namespace LarpLauncher
                 Uri url;
                 if (asset == null || !expected.IsMatch(asset.name ?? "") || asset.size < 1 || asset.size > MaxPackageSize ||
                     !Uri.TryCreate(asset.browser_download_url, UriKind.Absolute, out url) || !AllowedUrl(url) ||
-                    !String.Equals(url.Host, "github.com", StringComparison.OrdinalIgnoreCase)) continue;
+                    !String.Equals(url.Host, "github.com", StringComparison.OrdinalIgnoreCase)||url.Query.Length!=0||url.Fragment.Length!=0) continue;
                 var path = url.AbsolutePath.Split('/');
-                if (path.Length != 7 || (!Same(path[1], "larpcity") && !Same(path[1], "gamingwithhomie")) ||
+                if (path.Length != 7 || !Same(path[1], "larpcity") ||
                     !Same(path[2], "larp") || !Same(path[3], "releases") || !Same(path[4], "download") ||
                     !Same(path[5], release.tag_name) || !Same(path[6], asset.name)) continue;
                 string hash = asset.digest != null && asset.digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase)
@@ -121,7 +101,7 @@ namespace LarpLauncher
                 if (!HashFormat.IsMatch(hash))
                     hash = Regex.Match(release.body ?? "", Regex.Escape(asset.name) + @"[^\r\n]{0,180}?\b([0-9a-f]{64})\b",
                         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant).Groups[1].Value;
-                if (HashFormat.IsMatch(hash)) return new ReleasePackage(asset.name, hash, url, asset.size);
+                if (HashFormat.IsMatch(hash) && StableWindows.PackageMatchesPin(release.tag_name,kind,hash,asset.size)) return new ReleasePackage(asset.name, hash, url, asset.size);
             }
             return null;
         }
@@ -261,6 +241,7 @@ namespace LarpLauncher
         public sealed class ReleaseJson
         {
             public string tag_name { get; set; }
+            public string published_at { get; set; }
             public string body { get; set; }
             public bool draft { get; set; }
             public bool prerelease { get; set; }

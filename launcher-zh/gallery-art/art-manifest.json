@@ -1,0 +1,35 @@
+[
+  {
+    "Id": "abyss-glow",
+    "SourceName": "abyss-glow.png",
+    "SourceSHA256": "AD21BD6A1C2CEA8642FD558F7CDA2106579F0E2C3502B4CCF3EC2DD6577BDA35",
+    "SourceWidth": 1672,
+    "SourceHeight": 941,
+    "PackagedSHA256": "0F5EDBB03B1D153F5B96720466CD9845401159655583ACE6ACD8617F7796C309",
+    "PackagedSize": 150646,
+    "PackagedWidth": 1600,
+    "PackagedHeight": 900
+  },
+  {
+    "Id": "dusk-shore",
+    "SourceName": "dusk-shore.png",
+    "SourceSHA256": "AF28C6906B2B61FB2A8921AA0FD3883D270AAC19AF6A21060DA4C330EF40B8EE",
+    "SourceWidth": 1672,
+    "SourceHeight": 941,
+    "PackagedSHA256": "A5653C0FC47BAD06FB4A8174B591AB5C1E4A00977EC931AFA014CC35449062F3",
+    "PackagedSize": 151534,
+    "PackagedWidth": 1600,
+    "PackagedHeight": 900
+  },
+  {
+    "Id": "quiet-blueprint",
+    "SourceName": "quiet-blueprint.png",
+    "SourceSHA256": "B3EEB5AE964E2BA75492BCAA8A42E908C87A961EEA3467F60E0F2D99895BE2A1",
+    "SourceWidth": 1672,
+    "SourceHeight": 941,
+    "PackagedSHA256": "E7545B41BD9B25E8A7140C0C831AF2D15B09A052185173A5B993C280222B2ACA",
+    "PackagedSize": 206055,
+    "PackagedWidth": 1600,
+    "PackagedHeight": 900
+  }
+]

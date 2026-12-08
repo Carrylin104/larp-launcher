@@ -2,7 +2,7 @@
 
 面向已有 Windows 版 Larp 的社区启动器。可以在启动前调整画面和按键提示、切换运行库版本、管理多份剧情存档，以及查看原生帧率和启动日志。
 
-[项目主页](../README.md) · [下载 Windows x64](https://github.com/Carrylin104/larp-launcher/releases/download/v0.1.0/larp-launcher-zh-v0.1.0-win-x64.zip) · [发布页与校验文件](https://github.com/Carrylin104/larp-launcher/releases/tag/v0.1.0) · [Larp 上游指南](https://github.com/larpcity/larp/blob/main/docs/setup-and-quickstart.md)
+[项目主页](../README.md) · [下载 Windows x64](https://github.com/Carrylin104/larp-launcher/releases/download/v0.18/larp-launcher-zh-v0.18-win-x64.zip) · [发布页与校验文件](https://github.com/Carrylin104/larp-launcher/releases/tag/v0.18) · [Larp 上游指南](https://github.com/larpcity/larp/blob/main/docs/setup-and-quickstart.md)
 
 ## v0.18 的官方版本目录
 
@@ -13,7 +13,7 @@
 ## 快速开始
 
 1. 准备 64 位 Windows、.NET Framework 4.8、已配置的 Larp 运行库，以及完整的本地游戏目录。运行库从 [Larp 上游发布页](https://github.com/larpcity/larp/releases)获取。
-2. 退出游戏和旧启动器。把安装 ZIP 解压到 Larp 根目录，让 `Larp 启动器.exe` 与原有的 `bin` 文件夹同级，并用包内的 `bin/launch.ps1` 更新配套启动脚本。
+2. 退出游戏和旧启动器。完整解压 ZIP。要启动游戏，把 EXE 和两份配套脚本放到 Larp 根目录，与原有 `bin` 文件夹同级。免安装包不含 `bin/launch.ps1`，请保留你已有的脚本。
 3. 双击 `Larp 启动器.exe`。点「选择游戏目录」，选中目录内的 `game_scarlett_master.exe`。按需要选择 Series X 或 Series S、按键提示和画面设置，再点「启动游戏」。
 
 ## 功能一览
@@ -59,7 +59,7 @@
 下载后可以把安装 ZIP 的 SHA-256 与发布页的 `SHA256SUMS.txt` 对照。
 
 ```powershell
-Get-FileHash .\larp-launcher-zh-v0.1.0-win-x64.zip -Algorithm SHA256
+Get-FileHash .\larp-launcher-zh-v0.18-win-x64.zip -Algorithm SHA256
 ```
 
 在安装了 .NET Framework 4.8 的 64 位 Windows 上，从本仓库的 `launcher-zh` 目录运行。
@@ -68,4 +68,4 @@ Get-FileHash .\larp-launcher-zh-v0.1.0-win-x64.zip -Algorithm SHA256
 .\build.ps1 -OutputPath '.\Larp 启动器.exe'
 ```
 
-这是 Carrylin104 的社区启动器。安装包包含启动器、配套脚本和许可证。`bin/launch.ps1` 基于上游 v1.2.3 脚本，遵循 GPL-3.0-or-later。 [许可证](../LICENSE)
+这是 Carrylin104 的社区启动器。免安装包包含启动器、两份适配脚本、使用说明和许可证。仓库中保留的 `bin/launch.ps1` 基于上游 v1.2.3 脚本，遵循 GPL-3.0-or-later。 [许可证](../LICENSE)

@@ -1,4 +1,4 @@
-﻿param(
+param(
     [Parameter(Mandatory = $true)]
     [string]$OutputPath,
     [string]$ArtRoot
@@ -22,6 +22,8 @@ $compiler = Join-Path $framework 'csc.exe'
     ('/win32icon:' + (Join-Path $source 'Launcher.ico')) `
     ('/resource:' + (Join-Path $source 'Theme.xaml') + ',Theme.xaml') `
     ('/resource:' + (Join-Path $source 'settings.tsv') + ',settings.tsv') `
+    ('/resource:' + (Join-Path $source 'settings.en.tsv') + ',settings.en.tsv') `
+    (Join-Path $source 'UiText.cs') (Join-Path $source 'UiText.English.cs') `
     (Join-Path $source 'GameFiles.cs') (Join-Path $source 'RuntimeBundle.cs') (Join-Path $source 'RuntimeUpdate.cs') `
     (Join-Path $source 'ReleaseCatalog.cs') (Join-Path $source 'OfficialInventory.cs') (Join-Path $source 'OfficialDirectoryPane.cs') (Join-Path $source 'SaveLibrary.cs') `
     (Join-Path $source 'ManagementPanels.cs') (Join-Path $source 'StartupChecks.cs') (Join-Path $source 'LauncherBackground.cs') `

@@ -1,4 +1,4 @@
-﻿using Microsoft.Win32;
+using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -37,8 +37,8 @@ namespace LarpLauncher
             "1C271F 27372B 304237 374E3C 415745 748F73 7C9779 EDF3E6 C0CEB5 4D6637 C0DC91 384933 D2E8AA FFFFFF CCE7A3 FFB7AC 32412B 9CBA76 4A6839 364F29".Split(' '),
             "232035 302C46 39344D 494260 514B67 877D9E 9A8FB3 F4F0FF CFC9E5 6649A3 DBBEFA 45365C E8C8FF FFFFFF B8E3C4 FFB8D4 392D5B B197D0 62439A 503481".Split(' ')
         };
-        private static readonly string[] ThemeNames={"海盐","深海","暮色","雾白","石墨","琥珀","蓝图","苔林","星紫"};
-        private static readonly string[] ThemeKinds={"浅色","深色","暖调深色","中性浅色","中性深色","暖调浅色","冷调浅色","森林深色","冷调深色"};
+        private static readonly string[] ThemeNames={UiText.T("海盐"),UiText.T("深海"),UiText.T("暮色"),UiText.T("雾白"),UiText.T("石墨"),UiText.T("琥珀"),UiText.T("蓝图"),UiText.T("苔林"),UiText.T("星紫")};
+        private static readonly string[] ThemeKinds={UiText.T("浅色"),UiText.T("深色"),UiText.T("暖调深色"),UiText.T("中性浅色"),UiText.T("中性深色"),UiText.T("暖调浅色"),UiText.T("冷调浅色"),UiText.T("森林深色"),UiText.T("冷调深色")};
         private static readonly string[] ThemeIds={"salt","deep","dusk","mist","graphite","amber","blueprint","grove","violet"};
         private static readonly bool[] LightTheme={true,false,false,true,false,true,true,false,false};
 
@@ -60,14 +60,13 @@ namespace LarpLauncher
             string raw; int n;
             if(version=="2"){
                 if(fields.TryGetValue("opacity",out raw)&&Int32.TryParse(raw,System.Globalization.NumberStyles.None,System.Globalization.CultureInfo.InvariantCulture,out n)&&n>=0&&n<=100)return n;
-                throw new InvalidDataException("背景浓度必须是 0 至 100 的整数。");
+                throw new InvalidDataException(UiText.T("背景浓度必须是 0 至 100 的整数。"));
             }
-            if(version!="1"||!fields.TryGetValue("strength",out raw)||!Int32.TryParse(raw,System.Globalization.NumberStyles.None,System.Globalization.CultureInfo.InvariantCulture,out n)||n<0||n>2)throw new InvalidDataException("无法识别旧版背景浓度。");
+            if(version!="1"||!fields.TryGetValue("strength",out raw)||!Int32.TryParse(raw,System.Globalization.NumberStyles.None,System.Globalization.CultureInfo.InvariantCulture,out n)||n<0||n>2)throw new InvalidDataException(UiText.T("无法识别旧版背景浓度。"));
             int i=Array.IndexOf(ThemeIds,theme);
             // Prior levels denoted actual image opacity, not thirds of the slider. Ignore the discarded theme override.
             return (i>=0&&LightTheme[i]?new[]{4,7,10}:new[]{7,13,19})[n];
         }
-        private Grid mastPlate;
         private Panel navPlate, footerPlate, appearanceFooter;
         private Border appearanceFooterCard;
         private Border sidePlate,sidePhotoBackdrop;
@@ -117,13 +116,13 @@ namespace LarpLauncher
                         if(v.Length>110 || v.IndexOfAny(System.IO.Path.GetInvalidFileNameChars())>=0 || v!=System.IO.Path.GetFileName(v) || v.StartsWith("."))throw new InvalidDataException();
                         var cached=System.IO.Path.Combine(AssetFolder,v);
                         try{savedArt=LauncherBackground.LoadLocal(cached);savedImage=cached;}
-                        catch{appearanceWarning="上次的背景图片不可用，已显示主题底色。你可以重新选图。";}
+                        catch{appearanceWarning=UiText.T("上次的背景图片不可用，已显示主题底色。你可以重新选图。");}
                     } else if(pairs.TryGetValue("gallery",out v) && !String.IsNullOrEmpty(v)){
                         if(GalleryAssets.Known(v)) { savedArt=GalleryAssets.Get(v,false);savedGallery=v; }
-                        else appearanceWarning="未找到已保存的图库背景，当前显示纯色。";
+                        else appearanceWarning=UiText.T("未找到已保存的图库背景，当前显示纯色。");
                     }
                 }
-            }catch{savedManualTheme=0;savedMatched=false;savedCover=false;savedTheme=0;savedStrength=DefaultStrength;savedImage="";savedGallery="";savedArt=null;appearanceWarning="外观偏好无法读取，已使用默认主题。";}
+            }catch{savedManualTheme=0;savedMatched=false;savedCover=false;savedTheme=0;savedStrength=DefaultStrength;savedImage="";savedGallery="";savedArt=null;appearanceWarning=UiText.T("外观偏好无法读取，已使用默认主题。");}
             if(savedArt==null){savedTheme=savedManualTheme;savedMatched=false;}
             draftManualTheme=savedManualTheme;draftMatched=savedMatched;draftCover=savedCover;draftTheme=savedTheme;draftStrength=savedStrength;draftImage=savedImage;draftGallery=savedGallery;draftArt=savedArt;
             SetPalette();
@@ -184,7 +183,6 @@ namespace LarpLauncher
             if(wallLayer!=null){var root=wallLayer.Parent as Grid;if(root!=null)root.Background=full?wallUnderlay:Brush("Canvas");Grid.SetColumn(wallLayer,full?0:1); Grid.SetColumnSpan(wallLayer,full?2:1);}
             // Photo decoration never participates in measurement. Keep pointer targets, viewport and
             // scroll geometry stable when the first visible pixel appears or the window crosses a DPI/size threshold.
-            if(mastPlate!=null)mastPlate.Background=full?Brushes.Transparent:Brush("Banner");
             if(sidePlate!=null){
                 sidePlate.Background=full?Brushes.Transparent:Brush("Surface");
                 sidePlate.BorderBrush=full?Brushes.Transparent:Brush("Rule");
@@ -216,7 +214,7 @@ namespace LarpLauncher
             MatchWallpaper(image,"");draftImage=System.IO.Path.GetFullPath(path);draftGallery="";draftArt=image;appearanceWarning="";PaintWallpaper();RefreshLook();
         }
         private void PickAppearanceImage(){
-            var picker=new OpenFileDialog {Title="选择背景图片",Filter="PNG / JPEG 图片|*.png;*.jpg;*.jpeg", CheckFileExists=true,Multiselect=false};
+            var picker=new OpenFileDialog {Title=UiText.T("选择背景图片"),Filter=UiText.T("PNG / JPEG 图片|*.png;*.jpg;*.jpeg"), CheckFileExists=true,Multiselect=false};
             if(picker.ShowDialog(this)==true) {
                 try { PreviewImage(picker.FileName); }
                 catch(Exception e) { appearanceWarning=e.Message;RefreshLook(); }
@@ -224,7 +222,7 @@ namespace LarpLauncher
         }
         private void PickPreviousAppearance()
         {
-            var picker=new OpenFileDialog {Title="选择上版外观偏好（appearance.ini）",Filter="启动器外观偏好 (appearance.ini)|appearance.ini",CheckFileExists=true,Multiselect=false};
+            var picker=new OpenFileDialog {Title=UiText.T("选择上版外观偏好（appearance.ini）"),Filter=UiText.T("启动器外观偏好 (appearance.ini)|appearance.ini"),CheckFileExists=true,Multiselect=false};
             if(picker.ShowDialog(this)==true) TryPreviousAppearance(picker.FileName);
         }
         private void TryPreviousAppearance(string file)
@@ -232,12 +230,12 @@ namespace LarpLauncher
             try {
                 var prev=PreviousAppearance.ReadLocal(file);
                 int which=Array.IndexOf(ThemeIds,prev.ThemeId);
-                if(which<0)throw new InvalidDataException("这个主题不在当前版本中，尚未更改预览。");
+                if(which<0)throw new InvalidDataException(UiText.T("这个主题不在当前版本中，尚未更改预览。"));
                 draftTheme=which;draftManualTheme=Array.IndexOf(ThemeIds,prev.BaseTheme);draftMatched=prev.Matched;draftStrength=prev.Strength;draftCover=prev.FullCover;
                 if(String.IsNullOrEmpty(prev.Warning)){draftArt=prev.Image;draftImage=prev.ImagePath??"";draftGallery=prev.GalleryId??"";}
-                appearanceWarning=String.IsNullOrEmpty(prev.Warning)?"":prev.Warning+" 当前背景未更改。";
+                appearanceWarning=String.IsNullOrEmpty(prev.Warning)?"":prev.Warning+UiText.T(" 当前背景未更改。");
                 SetPalette();PaintWallpaper();RefreshLook();
-            }catch(Exception e){appearanceWarning="无法导入："+e.Message;RefreshLook();}
+            }catch(Exception e){appearanceWarning=UiText.T("无法导入：")+e.Message;RefreshLook();}
         }
         private void RemoveAppearanceImage(){draftTheme=draftManualTheme;draftMatched=false;draftImage="";draftGallery="";draftArt=null;appearanceWarning="";PaintWallpaper();RefreshLook();}
         private void ResetAppearance(){draftMatched=false;draftCover=false;draftTheme=draftManualTheme=0;draftStrength=DefaultStrength;draftArt=null;draftImage="";draftGallery="";appearanceWarning="";SetPalette();PaintWallpaper();RefreshLook();}
@@ -258,24 +256,24 @@ namespace LarpLauncher
                     if(File.Exists(PrefsFile))File.Replace(temp,PrefsFile,null,true);else File.Move(temp,PrefsFile);
                 }finally{if(File.Exists(temp))File.Delete(temp);}
                 savedManualTheme=draftManualTheme;savedMatched=draftMatched;savedCover=draftCover;savedTheme=draftTheme;savedStrength=draftStrength;savedImage=draftImage=target;savedGallery=draftGallery;savedArt=draftArt;
-                appearanceWarning="";RefreshLook();Say("外观已保存，下次打开将继续使用。",false);
-            }catch(Exception e){appearanceWarning="外观未保存："+e.Message;RefreshLook();}
+                appearanceWarning="";RefreshLook();Say(UiText.T("外观已保存，下次打开将继续使用。"),false);
+            }catch(Exception e){appearanceWarning=UiText.T("外观未保存：")+e.Message;RefreshLook();}
         }
         private void RefreshLook(){
             if(artTitle==null||tab!=AppearanceTab)return;
             paintingLook=true;
             try{
-                artTitle.Text="当前配色："+ThemeNames[draftTheme]+(draftArt==null?"":draftMatched?"（跟随图片）":"（手动）");
+                artTitle.Text=UiText.T("当前配色：")+ThemeNames[draftTheme]+(draftArt==null?"":draftMatched?UiText.T("（跟随图片）"):UiText.T("（手动）"));
                 for(int i=0;i<paletteButtons.Length;i++){
                     var b=paletteButtons[i];if(b==null)continue;
                     b.Style=(Style)FindResource(i==draftTheme?"ActiveNav":"Nav");
-                    AutomationProperties.SetItemStatus(b,i==draftTheme?"已选":"");
+                    AutomationProperties.SetItemStatus(b,i==draftTheme?UiText.T("已选"):"");
                     chosenMarks[i].Visibility=i==draftTheme?Visibility.Visible:Visibility.Collapsed;
                     b.BorderBrush=Brush(i==draftTheme?"AccentInk":"ControlBorder");
                     b.BorderThickness=new Thickness(1,1,1,i==draftTheme?3:1);
                 }
                 bool has=draftArt!=null;
-                artFile.Text=!has?"纯色，无背景图":draftGallery.Length!=0?GalleryAssets.Name(draftGallery)+" · 原创图库":String.Equals(draftImage,savedImage,StringComparison.OrdinalIgnoreCase)?"已保存的自定义背景":System.IO.Path.GetFileName(draftImage);
+                artFile.Text=!has?UiText.T("纯色，无背景图"):draftGallery.Length!=0?GalleryAssets.Name(draftGallery)+UiText.T(" · 原创图库"):String.Equals(draftImage,savedImage,StringComparison.OrdinalIgnoreCase)?UiText.T("已保存的自定义背景"):System.IO.Path.GetFileName(draftImage);
                 artFile.ToolTip=!has?null:artFile.Text;
                 coverBox.IsChecked=draftCover;coverBox.IsEnabled=has;coverBox.Opacity=has?1:.6;
                 strengthSlider.Value=draftStrength;strengthSlider.IsEnabled=has&&!draftCover;strengthSlider.Opacity=strengthSlider.IsEnabled?1:.58;
@@ -285,10 +283,10 @@ namespace LarpLauncher
         private void RefreshStrengthLabels(){
             bool has=draftArt!=null,dirty=LookDirty;
             strengthValue.Text=draftStrength.ToString(System.Globalization.CultureInfo.InvariantCulture)+"%";
-            strengthHint.Text=!has?"先选一张图片，再调整浓度。":draftCover?"完全覆盖：当前按 100% 显示，关闭后恢复 "+draftStrength+"%。":draftStrength==0?"背景图已保留，当前不显示。":"0% 隐藏图片，100% 与完全覆盖效果相同。";
+            strengthHint.Text=!has?UiText.T("先选一张图片，再调整浓度。"):draftCover?UiText.T("完全覆盖：当前按 100% 显示，关闭后恢复 ")+draftStrength+"%。":draftStrength==0?UiText.T("背景图已保留，当前不显示。"):UiText.T("0% 隐藏图片，100% 与完全覆盖效果相同。");
             commitLook.IsEnabled=cancelLook.IsEnabled=dirty;
             resetLook.IsEnabled=draftTheme!=0||has||draftStrength!=DefaultStrength||draftCover;
-            artStatus.Text=appearanceWarning.Length>0?appearanceWarning:dirty?"正在预览，尚未保存。":"已应用当前外观";
+            artStatus.Text=appearanceWarning.Length>0?appearanceWarning:dirty?UiText.T("正在预览，尚未保存。"):UiText.T("已应用当前外观");
             artStatus.Foreground=Brush(appearanceWarning.Length>0?"Error":dirty?"AccentInk":"Muted");
         }
         private void ChangeStrength(){
@@ -306,7 +304,7 @@ namespace LarpLauncher
         }
         private void CloseGallery(){
             if(galleryStrip!=null)galleryStrip.Visibility=Visibility.Collapsed;
-            if(showGallery!=null){showGallery.Content="浏览原创图库（3）";AutomationProperties.SetItemStatus(showGallery,"已收起");}
+            if(showGallery!=null){showGallery.Content=UiText.T("浏览原创图库（3）");AutomationProperties.SetItemStatus(showGallery,UiText.T("已收起"));}
         }
         private void ToggleGallery(){
             if(galleryStrip==null)return;
@@ -321,20 +319,37 @@ namespace LarpLauncher
                     RenderOptions.SetBitmapScalingMode(thumb,BitmapScalingMode.HighQuality);
                     body.Children.Add(new Border{Child=thumb,Height=34,ClipToBounds=true,Background=Brush("Canvas")});
                     var label=Text(GalleryAssets.Names[i],12,"Text",true);label.HorizontalAlignment=HorizontalAlignment.Center;label.Margin=new Thickness(0,3,0,0);body.Children.Add(label);
-                    btn.Content=body;btn.ToolTip=GalleryAssets.Descriptions[i]+"；点击只预览，不会自动保存。";
-                    AutomationProperties.SetName(btn,"预览背景："+GalleryAssets.Names[i]);galleryStrip.Children.Add(btn);
+                    btn.Content=body;btn.ToolTip=GalleryAssets.Descriptions[i]+UiText.T("；点击只预览，不会自动保存。");
+                    AutomationProperties.SetName(btn,UiText.T("预览背景：")+GalleryAssets.Names[i]);galleryStrip.Children.Add(btn);
                 }
             }
-            galleryStrip.Visibility=Visibility.Visible;showGallery.Content="收起图库";AutomationProperties.SetItemStatus(showGallery,"已展开");galleryStrip.BringIntoView();
+            galleryStrip.Visibility=Visibility.Visible;showGallery.Content=UiText.T("收起图库");AutomationProperties.SetItemStatus(showGallery,UiText.T("已展开"));galleryStrip.BringIntoView();
         }
         private UIElement AppearancePane(){
             var page=new Grid();
             page.RowDefinitions.Add(Row(true));page.RowDefinitions.Add(Row(false));
             var body=new StackPanel{Margin=new Thickness(0,0,7,0)};
+            var languagePanel = new DockPanel { LastChildFill = true };
+            var languageButton = Button(UiText.English ? "简体中文" : "English", SwitchUiLanguage);
+            languageButton.Margin = new Thickness(10, 0, 0, 0);
+            languageButton.VerticalAlignment = VerticalAlignment.Center;
+            DockPanel.SetDock(languageButton, Dock.Right);
+            AutomationProperties.SetAutomationId(languageButton, "LauncherUiLanguage");
+            AutomationProperties.SetName(languageButton, UiText.English ? "Launcher language: Simplified Chinese" : "界面语言：English");
+            languagePanel.Children.Add(languageButton);
+            var languageCopy = new StackPanel();
+            languageCopy.Children.Add(Text(UiText.English ? "Launcher language · English" : "界面语言 · 简体中文", 15, "Text", true));
+            var languageHint = Text(UiText.English ? "Changing this reopens the launcher without changing the game language."
+                : "切换会重新打开启动器，不会更改游戏内语言。", 12, "Muted");
+            languageHint.Margin = new Thickness(0, 3, 0, 0);
+            languageHint.TextWrapping = TextWrapping.Wrap;
+            languageCopy.Children.Add(languageHint);
+            languagePanel.Children.Add(languageCopy);
+            body.Children.Add(Card(languagePanel, new Thickness(14, 8, 9, 8), new Thickness(0, 0, 0, 6)));
             var topics=new StackPanel();
             var titleRow=new DockPanel{LastChildFill=true};
             artTitle=Text("",12,"Muted",true);artTitle.VerticalAlignment=VerticalAlignment.Center;DockPanel.SetDock(artTitle,Dock.Right);titleRow.Children.Add(artTitle);
-            titleRow.Children.Add(Text("主题配色",17,"Text",true));topics.Children.Add(titleRow);
+            titleRow.Children.Add(Text(UiText.T("主题配色"),17,"Text",true));topics.Children.Add(titleRow);
             var palettes=new UniformGrid{Columns=3,Margin=new Thickness(0,9,0,0)};
             palettes.SizeChanged+=delegate(object sender,SizeChangedEventArgs e){int next=e.NewSize.Width<470?2:3;if(palettes.Columns!=next)palettes.Columns=next;};
             paletteButtons=new Button[ThemeNames.Length];chosenMarks=new TextBlock[ThemeNames.Length];
@@ -355,20 +370,20 @@ namespace LarpLauncher
                 chosenMarks[i]=Text("✓",12,"AccentInk",true);chosenMarks[i].Margin=new Thickness(3,0,1,0);DockPanel.SetDock(chosenMarks[i],Dock.Right);names.Children.Add(chosenMarks[i]);
                 var caption=new WrapPanel();caption.Children.Add(Text(ThemeNames[i],14,"Text",true));
                 var kind=Text(ThemeKinds[i],11,"Muted");kind.Margin=new Thickness(6,2,0,0);caption.Children.Add(kind);names.Children.Add(caption);card.Children.Add(names);
-                b.Content=card;AutomationProperties.SetName(b,"主题："+ThemeNames[i]+"，"+ThemeKinds[i]);
-                b.ToolTip="手动选用"+ThemeNames[i]+"配色，不替换或调色背景图。";paletteButtons[i]=b;palettes.Children.Add(b);
+                b.Content=card;AutomationProperties.SetName(b,UiText.T("主题：")+ThemeNames[i]+"，"+ThemeKinds[i]);
+                b.ToolTip=UiText.T("手动选用")+ThemeNames[i]+UiText.T("配色，不替换或调色背景图。");paletteButtons[i]=b;palettes.Children.Add(b);
             }
             topics.Children.Add(palettes);
             var themeCard=Card(topics,new Thickness(14,10,9,5),new Thickness(0,0,0,4));
 
             var art=new StackPanel();
-            art.Children.Add(Text("背景图片",16,"Text",true));
-            var localHint=Text("换图时自动配色，也可在下方手动选择。本机支持 PNG / JPEG（≤16 MiB）。",12,"Muted");
+            art.Children.Add(Text(UiText.T("背景图片"),16,"Text",true));
+            var localHint=Text(UiText.T("换图时自动配色，也可在下方手动选择。本机支持 PNG / JPEG（≤16 MiB）。"),12,"Muted");
             localHint.TextWrapping=TextWrapping.Wrap; localHint.Margin=new Thickness(0,4,0,8);art.Children.Add(localHint);
             var tools=new WrapPanel();
-            showGallery=Button("浏览原创图库（3）",ToggleGallery);showGallery.Margin=new Thickness(0,0,7,4);AutomationProperties.SetItemStatus(showGallery,"已收起");tools.Children.Add(showGallery);
-            var pick=Button("选择本机图片…",PickAppearanceImage);pick.Margin=new Thickness(0,0,7,4);tools.Children.Add(pick);
-            removeArt=Button("移除图片",RemoveAppearanceImage);removeArt.Margin=new Thickness(0,0,12,4);tools.Children.Add(removeArt);
+            showGallery=Button(UiText.T("浏览原创图库（3）"),ToggleGallery);showGallery.Margin=new Thickness(0,0,7,4);AutomationProperties.SetItemStatus(showGallery,UiText.T("已收起"));tools.Children.Add(showGallery);
+            var pick=Button(UiText.T("选择本机图片…"),PickAppearanceImage);pick.Margin=new Thickness(0,0,7,4);tools.Children.Add(pick);
+            removeArt=Button(UiText.T("移除图片"),RemoveAppearanceImage);removeArt.Margin=new Thickness(0,0,12,4);tools.Children.Add(removeArt);
             art.Children.Add(tools);
             // A selected filename is variable-length metadata, not a fourth button. Reserve exactly
             // one constrained line so a long or multilingual name never pushes the slider out from under the pointer.
@@ -377,8 +392,8 @@ namespace LarpLauncher
             artFile.Margin=new Thickness(0,0,0,2);art.Children.Add(artFile);
             galleryStrip=new UniformGrid{Rows=1,Columns=3,Margin=new Thickness(0,3,0,5),Visibility=Visibility.Collapsed};
             art.Children.Add(galleryStrip);
-            coverBox=new CheckBox{Content="完全覆盖",Margin=new Thickness(0,5,0,4)};
-            coverBox.ToolTip="立即以 100% 原图浓度等比铺满，与滑块调到 100% 相同。取消后恢复上次浓度。";
+            coverBox=new CheckBox{Content=UiText.T("完全覆盖"),Margin=new Thickness(0,5,0,4)};
+            coverBox.ToolTip=UiText.T("立即以 100% 原图浓度等比铺满，与滑块调到 100% 相同。取消后恢复上次浓度。");
             AutomationProperties.SetHelpText(coverBox,(string)coverBox.ToolTip);
             RoutedEventHandler coverChanged=delegate{if(!paintingLook&&draftArt!=null){draftCover=coverBox.IsChecked==true;PaintWallpaper();RefreshLook();}};
             coverBox.Checked+=coverChanged;coverBox.Unchecked+=coverChanged;
@@ -386,12 +401,12 @@ namespace LarpLauncher
             intensity.ColumnDefinitions.Add(new ColumnDefinition{Width=GridLength.Auto});
             intensity.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1,GridUnitType.Star)});
             intensity.ColumnDefinitions.Add(new ColumnDefinition{Width=GridLength.Auto});
-            var strengthLabel=Text("背景浓度",13,"Text",true);strengthLabel.VerticalAlignment=VerticalAlignment.Center;Add(intensity,strengthLabel,0);
+            var strengthLabel=Text(UiText.T("背景浓度"),13,"Text",true);strengthLabel.VerticalAlignment=VerticalAlignment.Center;Add(intensity,strengthLabel,0);
             strengthSlider=new Slider{Minimum=0,Maximum=100,Value=draftStrength,SmallChange=1,LargeChange=10,TickFrequency=1,
                 IsSnapToTickEnabled=true,IsMoveToPointEnabled=true,MinWidth=80,Height=28,Margin=new Thickness(10,0,10,0),VerticalAlignment=VerticalAlignment.Center};
             strengthSlider.Style=(Style)FindResource("ImageIntensity");
-            strengthSlider.ToolTip="左右方向键微调 1%，Page Up / Down 调整 10%，Home / End 跳到两端。";
-            AutomationProperties.SetName(strengthSlider,"背景浓度（百分比）");
+            strengthSlider.ToolTip=UiText.T("左右方向键微调 1%，Page Up / Down 调整 10%，Home / End 跳到两端。");
+            AutomationProperties.SetName(strengthSlider,UiText.T("背景浓度（百分比）"));
             AutomationProperties.SetHelpText(strengthSlider,(string)strengthSlider.ToolTip);
             strengthSlider.ValueChanged+=delegate{ChangeStrength();};
             Add(intensity,strengthSlider,0,1);
@@ -403,9 +418,9 @@ namespace LarpLauncher
             strengthHint=Text("",12,"Muted");strengthHint.TextWrapping=TextWrapping.Wrap;art.Children.Add(strengthHint);
             body.Children.Add(Card(art,new Thickness(14,10,14,12),new Thickness(0,0,0,8)));
             body.Children.Add(themeCard);
-            var transfer=Button("导入上版外观…",PickPreviousAppearance);
+            var transfer=Button(UiText.T("导入上版外观…"),PickPreviousAppearance);
             transfer.HorizontalAlignment=HorizontalAlignment.Left;transfer.Margin=new Thickness(0,5,0,3);
-            transfer.ToolTip="手动选择旧版外观配置，只读预览；按保存后才写入当前目录";
+            transfer.ToolTip=UiText.T("手动选择旧版外观配置，只读预览；按保存后才写入当前目录");
             body.Children.Add(transfer);
             Add(page,Scroll(body),0);
 
@@ -417,10 +432,10 @@ namespace LarpLauncher
             bar.ColumnDefinitions.Add(new ColumnDefinition{Width=GridLength.Auto});
             bar.RowDefinitions.Add(Row(false));bar.RowDefinitions.Add(Row(false));
             var buttons=new WrapPanel{HorizontalAlignment=HorizontalAlignment.Right};
-            cancelLook=Button("取消预览",RevertAppearance);cancelLook.Margin=new Thickness(0,0,7,0);
-            commitLook=Button("保存外观",CommitAppearance,"Primary");commitLook.ToolTip="保存本页的外观，不写入游戏设置 (Ctrl+S)";
+            cancelLook=Button(UiText.T("取消预览"),RevertAppearance);cancelLook.Margin=new Thickness(0,0,7,0);
+            commitLook=Button(UiText.T("保存外观"),CommitAppearance,"Primary");commitLook.ToolTip=UiText.T("保存本页的外观，不写入游戏设置 (Ctrl+S)");
             buttons.Children.Add(cancelLook);buttons.Children.Add(commitLook);
-            resetLook=Button("恢复默认",ResetAppearance);resetLook.ToolTip="预览初始主题并移除背景，保存后才会生效";
+            resetLook=Button(UiText.T("恢复默认"),ResetAppearance);resetLook.ToolTip=UiText.T("预览初始主题并移除背景，保存后才会生效");
             resetLook.HorizontalAlignment=HorizontalAlignment.Left;Add(bar,resetLook,0);Add(bar,buttons,0,1);
             bool stacked=false;
             bar.SizeChanged+=delegate(object sender,SizeChangedEventArgs args){
@@ -433,7 +448,7 @@ namespace LarpLauncher
             };
             artStatus=Text("",12,"Muted",true);artStatus.TextWrapping=TextWrapping.Wrap;artStatus.Margin=new Thickness(0,0,0,4);
             foot.Children.Add(artStatus);foot.Children.Add(bar);
-            var hint=Text("先预览，再保存。未保存时离开此页会取消预览。",12,"Muted");
+            var hint=Text(UiText.T("先预览，再保存。未保存时离开此页会取消预览。"),12,"Muted");
             hint.TextWrapping=TextWrapping.Wrap;hint.Margin=new Thickness(0,4,0,0);foot.Children.Add(hint);
             appearanceFooterCard=Card(appearanceFooter,new Thickness(12,7,12,7),new Thickness(0,6,7,0));
             Add(page,appearanceFooterCard,1);PaintWallpaper();RefreshLook();return page;

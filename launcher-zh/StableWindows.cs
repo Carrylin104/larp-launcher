@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 
@@ -17,7 +17,7 @@ namespace LarpLauncher
         internal static bool Eq(string a,string b){return String.Equals(a,b,StringComparison.OrdinalIgnoreCase);}
         internal static string Verified(string sha){return Eq(sha,CurrentExe)?Current:Eq(sha,PriorExe)?Prior:null;}
         internal static ScriptKind Kind(string sha){return sha==null?ScriptKind.Missing:Eq(sha,StockScript)?ScriptKind.Stock124:Eq(sha,EnhancedScript)?ScriptKind.Enhanced:ScriptKind.Unverified;}
-        internal static string Describe(ScriptKind k){return k==ScriptKind.Stock124?"官方 v1.2.4 标准脚本":k==ScriptKind.Enhanced?"本机增强脚本（已核验）":k==ScriptKind.Unverified?"脚本内容未核验":"未找到启动脚本";}
+        internal static string Describe(ScriptKind k){return k==ScriptKind.Stock124?UiText.T("官方 v1.2.4 标准脚本"):k==ScriptKind.Enhanced?UiText.T("本机增强脚本（已核验）"):k==ScriptKind.Unverified?UiText.T("脚本内容未核验"):UiText.T("未找到启动脚本");}
         internal static bool PackageMatchesPin(string tag,string kind,string sha,long size){
             if(!Eq(tag,Current))return true;
             return Eq(kind,"FULL")?Eq(sha,CurrentFull)&&size==133985603:Eq(kind,"UPDATE")&&Eq(sha,CurrentUpdate)&&size==18097016;
@@ -46,7 +46,7 @@ namespace LarpLauncher
             return StableWindows.Kind(RuntimeUpdate.Fingerprint(ScriptPath));
         }
         internal void RequireEnhancedScript(){
-            ScriptKind mode=DetectScript();if(mode!=ScriptKind.Enhanced)throw new IOException("此操作需要已核验的本机增强脚本，未修改 options.ini。官方标准脚本不支持该选项。");
+            ScriptKind mode=DetectScript();if(mode!=ScriptKind.Enhanced)throw new IOException(UiText.T("此操作需要已核验的本机增强脚本，未修改 options.ini。官方标准脚本不支持该选项。"));
         }
     }
 
@@ -59,10 +59,10 @@ namespace LarpLauncher
         private void ShowScriptControls(){
             if(runtime==null || prompts==null)return;
             bool ext=detectedScript==ScriptKind.Enhanced;
-            if(ext && runtime.Items.Count!=2){runtime.ItemsSource=new[]{"简体中文","英文"};runtime.SelectedIndex=builtInLanguage||File.Exists(game.RuntimePath(true))?0:1;}
-            else if(!ext){string display=detectedScript==ScriptKind.Stock124?"运行库默认语言":"尚未识别脚本";if(runtime.Items.Count!=1 || !Equals(runtime.Items[0],display)){runtime.ItemsSource=new[]{display};runtime.SelectedIndex=0;}}
+            if(ext && runtime.Items.Count!=2){runtime.ItemsSource=new[]{UiText.T("简体中文"),UiText.T("英文")};runtime.SelectedIndex=builtInLanguage||File.Exists(game.RuntimePath(true))?0:1;}
+            else if(!ext){string display=detectedScript==ScriptKind.Stock124?UiText.T("运行库默认语言"):UiText.T("尚未识别脚本");if(runtime.Items.Count!=1 || !Equals(runtime.Items[0],display)){runtime.ItemsSource=new[]{display};runtime.SelectedIndex=0;}}
             runtime.IsEnabled=ext;
-            runtime.ToolTip=ext?"由已核验的增强脚本提供。":"只有增强脚本能传语言参数。官方标准脚本不接受 -Chinese 或 -RuntimeLanguage。";
+            runtime.ToolTip=ext?UiText.T("由已核验的增强脚本提供。"):UiText.T("只有增强脚本能传语言参数。官方标准脚本不接受 -Chinese 或 -RuntimeLanguage。");
             prompts.IsEnabled=true;
             ReadPromptStyle();
         }

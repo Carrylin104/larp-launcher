@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -73,11 +73,11 @@ namespace LarpLauncher
                 if (release == null || release.draft || release.prerelease || !StableTag.IsMatch(release.tag_name ?? "") ||
                     !Version.TryParse(release.tag_name.Substring(1), out number)) continue;
                 var full = FindPackage(release, "FULL");
-                if (full == null) { if(StableWindows.Eq(release.tag_name,StableWindows.Current))throw new IOException("v1.2.4 官方 FULL 包的摘要、大小或来源与已核验记录不符，未使用旧版替代。"); continue; }
+                if (full == null) { if(StableWindows.Eq(release.tag_name,StableWindows.Current))throw new IOException(UiText.T("v1.2.4 官方 FULL 包的摘要、大小或来源与已核验记录不符，未使用旧版替代。")); continue; }
                 var update = FindPackage(release, "UPDATE");
                 accepted.Add(new OfficialRelease(release.tag_name, number, full, update));
             }
-            if (accepted.Count == 0) throw new IOException("官方列表中暂时没有可验证的 Windows NVIDIA 发布包。");
+            if (accepted.Count == 0) throw new IOException(UiText.T("官方列表中暂时没有可验证的 Windows NVIDIA 发布包。"));
             return accepted.OrderByDescending(release => release.Number).GroupBy(release => release.Tag)
                 .Select(group => group.First()).ToArray();
         }
@@ -111,7 +111,7 @@ namespace LarpLauncher
         {
             Directory.CreateDirectory(directory);
             if ((File.GetAttributes(directory) & FileAttributes.ReparsePoint) != 0)
-                throw new IOException("下载目录指向其他目录，请检查目录后再试。");
+                throw new IOException(UiText.T("下载目录指向其他目录，请检查目录后再试。"));
             string destination = Path.Combine(directory, package.Name);
             if (Verified(destination, package)) return destination;
             string partial = destination + "." + Guid.NewGuid().ToString("N") + ".part";
@@ -126,7 +126,7 @@ namespace LarpLauncher
                         if (!Verified(partial, package))
                         {
                             File.Delete(partial);
-                            throw new IOException("下载包的 SHA-256 与官方发布记录不同。");
+                            throw new IOException(UiText.T("下载包的 SHA-256 与官方发布记录不同。"));
                         }
                         if (File.Exists(destination)) File.Replace(partial, destination, null);
                         else File.Move(partial, destination);
@@ -140,7 +140,7 @@ namespace LarpLauncher
                         if (cancellation.WaitHandle.WaitOne(700)) cancellation.ThrowIfCancellationRequested();
                     }
                 }
-                throw new IOException("无法下载官方发布包。");
+                throw new IOException(UiText.T("无法下载官方发布包。"));
             }
             finally { if (File.Exists(partial)) File.Delete(partial); }
         }
@@ -163,13 +163,13 @@ namespace LarpLauncher
                     {
                         Uri next;
                         if (!Uri.TryCreate(url, response.Headers["Location"], out next) || !AllowedUrl(next))
-                            throw new IOException("下载地址跳转到了无法验证的站点。");
+                            throw new IOException(UiText.T("下载地址跳转到了无法验证的站点。"));
                         url = next;
                         continue;
                     }
                     if (status == 200) offset = 0;
                     else if (status != 206 || !ValidRange(response.Headers["Content-Range"], offset, package.Size))
-                        throw new IOException("服务器返回了不匹配的下载范围。");
+                        throw new IOException(UiText.T("服务器返回了不匹配的下载范围。"));
 
                     using (var input = response.GetResponseStream())
                     using (var output = new FileStream(path, offset == 0 ? FileMode.Create : FileMode.Append,
@@ -182,7 +182,7 @@ namespace LarpLauncher
                         {
                             cancellation.ThrowIfCancellationRequested();
                             done += count;
-                            if (done > package.Size) throw new IOException("下载文件比官方记录更大。");
+                            if (done > package.Size) throw new IOException(UiText.T("下载文件比官方记录更大。"));
                             output.Write(buffer, 0, count);
                             if (done - reported >= buffer.Length * 8)
                             {
@@ -190,13 +190,13 @@ namespace LarpLauncher
                                 reported = done;
                             }
                         }
-                        if (done != package.Size) throw new IOException("文件尚未下载完整。");
+                        if (done != package.Size) throw new IOException(UiText.T("文件尚未下载完整。"));
                         progress.Report(done);
                     }
                     return;
                 }
             }
-            throw new IOException("官方发布文件的跳转次数过多。");
+            throw new IOException(UiText.T("官方发布文件的跳转次数过多。"));
         }
 
         private static bool ValidRange(string value, long offset, long size)

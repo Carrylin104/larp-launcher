@@ -1,4 +1,4 @@
-﻿using Microsoft.Win32;
+using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -37,10 +37,10 @@ namespace LarpLauncher
         private UIElement OfficialPane()
         {
             var panel = new StackPanel();
-            panel.Children.Add(Text("手动安装 · Windows NVIDIA 稳定包", 16, "AccentInk", true));
-            var sourceHint=Text("此处仅列入通过校验的 Windows NVIDIA 正式发布包。选择目录或检查更新不会下载、切换运行库。",12,"Muted");sourceHint.TextWrapping=TextWrapping.Wrap;panel.Children.Add(sourceHint);
+            panel.Children.Add(Text(UiText.T("手动安装 · Windows NVIDIA 稳定包"), 16, "AccentInk", true));
+            var sourceHint=Text(UiText.T("此处仅列入通过校验的 Windows NVIDIA 正式发布包。选择目录或检查更新不会下载、切换运行库。"),12,"Muted");sourceHint.TextWrapping=TextWrapping.Wrap;panel.Children.Add(sourceHint);
             officialPicker = new ComboBox { Margin = new Thickness(0, 10, 0, 0) };
-            AutomationProperties.SetName(officialPicker, "选择官方 Larp 版本");
+            AutomationProperties.SetName(officialPicker, UiText.T("选择官方 Larp 版本"));
             panel.Children.Add(officialPicker);
             officialPackage = Text("", 13, "Muted");
             officialPackage.TextWrapping = TextWrapping.Wrap;
@@ -48,8 +48,8 @@ namespace LarpLauncher
             panel.Children.Add(officialPackage);
             var actions = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
             // Refresh belongs to the read-only directory above.
-            switchOfficial = Button("下载并切换", DownloadOfficialRelease, "Primary");
-            cancelOfficial = Button("取消下载", delegate { if (officialDownload != null) officialDownload.Cancel(); });
+            switchOfficial = Button(UiText.T("下载并切换"), DownloadOfficialRelease, "Primary");
+            cancelOfficial = Button(UiText.T("取消下载"), delegate { if (officialDownload != null) officialDownload.Cancel(); });
             foreach (var action in new[] { switchOfficial, cancelOfficial })
             {
                 action.Margin = new Thickness(0, 0, 8, 6);
@@ -57,7 +57,7 @@ namespace LarpLauncher
             }
             panel.Children.Add(actions);
             officialProgress = new ProgressBar { Height = 5, Minimum = 0, Maximum = 1, Margin = new Thickness(0, 5, 0, 4) };
-            AutomationProperties.SetName(officialProgress, "官方下载进度");
+            AutomationProperties.SetName(officialProgress, UiText.T("官方下载进度"));
             panel.Children.Add(officialProgress);
             officialStatus = Text("", 13, "Muted");
             officialStatus.TextWrapping = TextWrapping.Wrap;
@@ -96,13 +96,13 @@ namespace LarpLauncher
             officialProgress.Value = Math.Min(1, downloadFraction);
             if (selected != null)
             {
-                string relation = !DirectoryCurrent()?"上次目录记录（需重查后安装）":StableWindows.Eq(selected.Tag,verifiedRuntimeTag) ? "运行程序指纹一致，无需重装" : officialSnapshot!=null && officialSnapshot.Latest!=null && selected.Tag==officialSnapshot.Latest.Tag ? "官方稳定版" : "正式发布包";
+                string relation = !DirectoryCurrent()?UiText.T("上次目录记录（需重查后安装）"):StableWindows.Eq(selected.Tag,verifiedRuntimeTag) ? UiText.T("运行程序指纹一致，无需重装") : officialSnapshot!=null && officialSnapshot.Latest!=null && selected.Tag==officialSnapshot.Latest.Tag ? UiText.T("官方稳定版") : UiText.T("正式发布包");
                 var package = selected.PackageFor(verifiedRuntimeTag,completeRuntimeBase);
-                officialPackage.Text = relation + "    " + (package == selected.Full ? "完整包 " : "更新包 ") +
+                officialPackage.Text = relation + "    " + (package == selected.Full ? UiText.T("完整包 ") : UiText.T("更新包 ")) +
                     (package.Size / 1048576d).ToString("0.0", CultureInfo.InvariantCulture) + " MB";
-                switchOfficial.Content = StableWindows.Eq(selected.Tag,verifiedRuntimeTag) ? "已是此版本" : package==selected.Update?"下载更新包并切换…":"下载完整包并切换…";
+                switchOfficial.Content = StableWindows.Eq(selected.Tag,verifiedRuntimeTag) ? UiText.T("已是此版本") : package==selected.Update?UiText.T("下载更新包并切换…"):UiText.T("下载完整包并切换…");
             }
-            else officialPackage.Text = checkingReleases ? "正在读取 GitHub 发布列表…" : DirectoryCurrent()?"上方只查询，不会下载。需要手动安装时，在这里另选一个可校验的稳定包。": (verifiedRuntimeTag==StableWindows.Current?"本机指纹与 v1.2.4 相符；查看上方官方目录以判断是否有更新。":"没有经过在线核验的发布列表，未选择任何下载。");
+            else officialPackage.Text = checkingReleases ? UiText.T("正在读取 GitHub 发布列表…") : DirectoryCurrent()?UiText.T("上方只查询，不会下载。需要手动安装时，在这里另选一个可校验的稳定包。"): (verifiedRuntimeTag==StableWindows.Current?UiText.T("本机指纹与 v1.2.4 相符；查看上方官方目录以判断是否有更新。"):UiText.T("没有经过在线核验的发布列表，未选择任何下载。"));
             officialStatus.Text = releaseMessage;
             officialStatus.Foreground = Brush(releaseError ? "Error" : "Muted");
             officialStatus.Visibility = String.IsNullOrEmpty(releaseMessage) ? Visibility.Collapsed : Visibility.Visible;
@@ -117,19 +117,19 @@ namespace LarpLauncher
             catch (Exception e) { Say(e.Message, true); return; }
             string expected = installedFingerprint;
             var package = selected.PackageFor(verifiedRuntimeTag,completeRuntimeBase);
-            if(MessageBox.Show(this,"要从 larpcity/larp 下载 "+selected.Tag+" 的"+(package==selected.Update?"增量包":"完整包")+"并切换运行库吗？现有启动脚本、options.ini 和存档不会被包覆盖。","确认切换运行库",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+            if(MessageBox.Show(this,UiText.T("要从 larpcity/larp 下载 ")+selected.Tag+UiText.T(" 的")+(package==selected.Update?UiText.T("增量包"):UiText.T("完整包"))+UiText.T("并切换运行库吗？现有启动脚本、options.ini 和存档不会被包覆盖。"),UiText.T("确认切换运行库"),MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
             var token = new CancellationTokenSource();
             officialDownload = token;
             downloadFraction = 0;
             releaseError = false;
-            releaseMessage = "正在下载 " + selected.Tag + "…";
+            releaseMessage = UiText.T("正在下载 ") + selected.Tag + "…";
             updating = true;
             UpdateControls();
             var progress = new Progress<long>(bytes =>
             {
                 if (officialDownload != token || installingOfficial) return;
                 downloadFraction = (double)bytes / package.Size;
-                releaseMessage = "正在下载 " + selected.Tag + "    " + (downloadFraction * 100).ToString("0", CultureInfo.InvariantCulture) + "%";
+                releaseMessage = UiText.T("正在下载 ") + selected.Tag + "    " + (downloadFraction * 100).ToString("0", CultureInfo.InvariantCulture) + "%";
                 RefreshOfficialControls();
             });
             try
@@ -138,21 +138,21 @@ namespace LarpLauncher
                     package, progress, token.Token));
                 token.Token.ThrowIfCancellationRequested();
                 installingOfficial = true;
-                releaseMessage = "下载包已通过 SHA-256 校验，正在切换版本…";
+                releaseMessage = UiText.T("下载包已通过 SHA-256 校验，正在切换版本…");
                 RefreshOfficialControls();
                 RequireIdle();
                 bool changed = await Task.Run(() => RuntimeUpdate.Read(path).Install(game, expected));
                 ReadInstalledRuntime();
                 if (changed && detectedScript==ScriptKind.Enhanced && installedFromPackage && !builtInLanguage && !File.Exists(game.RuntimePath(true))) runtime.SelectedIndex = 1;
                 availableUpdate = null;
-                releaseMessage = changed ? "已安装 " + selected.Tag + "。可通过“恢复上一版”回退。" :
-                    selected.Tag + " 和配套文件已安装。";
+                releaseMessage = changed ? UiText.T("已安装 ") + selected.Tag + UiText.T("。可通过“恢复上一版”回退。") :
+                    selected.Tag + UiText.T(" 和配套文件已安装。");
             }
-            catch (OperationCanceledException) { releaseMessage = "下载已取消。"; }
+            catch (OperationCanceledException) { releaseMessage = UiText.T("下载已取消。"); }
             catch (Exception e)
             {
                 releaseError = true;
-                releaseMessage = e is System.Net.WebException ? "官方下载连接中断。可重试或导入本地 ZIP。" : e.Message;
+                releaseMessage = e is System.Net.WebException ? UiText.T("官方下载连接中断。可重试或导入本地 ZIP。") : e.Message;
             }
             finally
             {
@@ -168,22 +168,22 @@ namespace LarpLauncher
         {
             var panel = new StackPanel();
             var library = new StackPanel();
-            library.Children.Add(Text("启动时使用的存档", 16, "AccentInk", true));
+            library.Children.Add(Text(UiText.T("启动时使用的存档"), 16, "AccentInk", true));
             activeSave = Text("", 13, "Muted");
             activeSave.Margin = new Thickness(0, 8, 0, 0);
             activeSave.TextWrapping = TextWrapping.Wrap;
             library.Children.Add(activeSave);
             savePicker = new ComboBox { Margin = new Thickness(0, 12, 0, 0) };
-            AutomationProperties.SetName(savePicker, "选择存档档案");
+            AutomationProperties.SetName(savePicker, UiText.T("选择存档档案"));
             library.Children.Add(savePicker);
             var controls = new WrapPanel { Margin = new Thickness(0, 11, 0, 0) };
-            useSave = Button("使用选中存档", UseSave, "Primary");
-            openSave = Button("打开选中存档", delegate
+            useSave = Button(UiText.T("使用选中存档"), UseSave, "Primary");
+            openSave = Button(UiText.T("打开选中存档"), delegate
             {
                 var profile = savePicker.SelectedItem as SaveProfile;
                 if (profile != null) Open(profile.TitleDirectory, true);
             });
-            backupSave = Button("备份当前存档", BackupSave);
+            backupSave = Button(UiText.T("备份当前存档"), BackupSave);
             foreach (var button in new[] { useSave, openSave, backupSave })
             {
                 button.Margin = new Thickness(0, 0, 8, 6);
@@ -193,15 +193,15 @@ namespace LarpLauncher
             panel.Children.Add(Card(library, new Thickness(16), new Thickness(0, 0, 7, 12)));
 
             var imports = new StackPanel();
-            imports.Children.Add(Text("导入别人的存档", 16, "AccentInk", true));
-            var hint = Text("把存档文件夹或 ZIP 拖到这里，也可放进导入目录。导入完成后，在上方选择要读取的档案。", 13, "Muted");
+            imports.Children.Add(Text(UiText.T("导入别人的存档"), 16, "AccentInk", true));
+            var hint = Text(UiText.T("把存档文件夹或 ZIP 拖到这里，也可放进导入目录。导入完成后，在上方选择要读取的档案。"), 13, "Muted");
             hint.TextWrapping = TextWrapping.Wrap;
             hint.Margin = new Thickness(0, 8, 0, 10);
             imports.Children.Add(hint);
             var actions = new WrapPanel();
-            AddTool(actions, "打开自动导入目录", delegate { game.Saves.EnsureInbox(); Open(game.Saves.Inbox, true); });
-            pickSave = Button("选择存档 ZIP", PickSaves);
-            scanSave = Button("立即扫描", delegate { ScanSaveInbox(true); });
+            AddTool(actions, UiText.T("打开自动导入目录"), delegate { game.Saves.EnsureInbox(); Open(game.Saves.Inbox, true); });
+            pickSave = Button(UiText.T("选择存档 ZIP"), PickSaves);
+            scanSave = Button(UiText.T("立即扫描"), delegate { ScanSaveInbox(true); });
             foreach (var action in new[] { pickSave, scanSave })
             {
                 action.Margin = new Thickness(0, 0, 7, 6);
@@ -229,14 +229,14 @@ namespace LarpLauncher
         private void RefreshSaveControls()
         {
             var current = profiles.FirstOrDefault(profile => profile.Id == game.SaveProfileId);
-            string profileName = current == null ? "档案不可用" : current.Name;
-            launchSave.Text = "存档  " + profileName;
+            string profileName = current == null ? UiText.T("档案不可用") : current.Name;
+            launchSave.Text = UiText.T("存档  ") + profileName;
             launchSave.ToolTip = profileName;
             if (savePicker == null) return;
-            activeSave.Text = "当前使用  " + profileName;
+            activeSave.Text = UiText.T("当前使用  ") + profileName;
             var selected = savePicker.SelectedItem as SaveProfile;
             useSave.IsEnabled = detectedScript==ScriptKind.Enhanced && !busy && !saveBusy && selected != null && (current == null || selected.Id != current.Id);
-            if(detectedScript!=ScriptKind.Enhanced)useSave.ToolTip="分档启动仅由本机增强脚本支持；已有存档不会被修改。";
+            if(detectedScript!=ScriptKind.Enhanced)useSave.ToolTip=UiText.T("分档启动仅由本机增强脚本支持；已有存档不会被修改。");
             openSave.IsEnabled = selected != null && Directory.Exists(selected.TitleDirectory);
             backupSave.IsEnabled = !busy && !saveBusy && current != null;
             pickSave.IsEnabled = !saveBusy;
@@ -251,18 +251,18 @@ namespace LarpLauncher
             var profile = savePicker.SelectedItem as SaveProfile;
             if (profile == null) return;
             RequireIdle();
-            if (pending.Count != 0) throw new IOException("请先保存画面设置，或重新读取后再切换档案。");
+            if (pending.Count != 0) throw new IOException(UiText.T("请先保存画面设置，或重新读取后再切换档案。"));
             game.SelectSaveProfile(profile.Id);
             baseline = game.ReadGraphics();
             UpdateControls();
-            Say("下次用「" + profile.Name + "」启动。", false);
+            Say(UiText.T("下次用「") + profile.Name + UiText.T("」启动。"), false);
         }
 
         private void PickSaves()
         {
             var dialog = new OpenFileDialog
             {
-                Title = "选择存档 ZIP", Filter = "存档 ZIP (*.zip)|*.zip", CheckFileExists = true, Multiselect = true
+                Title = UiText.T("选择存档 ZIP"), Filter = UiText.T("存档 ZIP (*.zip)|*.zip"), CheckFileExists = true, Multiselect = true
             };
             if (dialog.ShowDialog(this) == true) ImportSaves(dialog.FileNames);
         }
@@ -282,7 +282,7 @@ namespace LarpLauncher
                     {
                         var profile = game.Saves.Import(path);
                         last = profile.Id;
-                        results.Add("已导入「" + profile.Name + "」");
+                        results.Add(UiText.T("已导入「") + profile.Name + "」");
                     }
                     catch (Exception e)
                     {
@@ -300,8 +300,8 @@ namespace LarpLauncher
             await ProcessSaves(() =>
             {
                 var messages = game.Saves.ScanInbox(immediate);
-                string message = messages.Length > 0 ? String.Join("\n", messages) : immediate ? "导入目录中没有新存档。" : null;
-                return new SaveResult(message, null, messages.Any(text => !text.StartsWith("已导入", StringComparison.Ordinal)));
+                string message = messages.Length > 0 ? String.Join("\n", messages) : immediate ? UiText.T("导入目录中没有新存档。") : null;
+                return new SaveResult(message, null, messages.Any(text => !text.StartsWith(UiText.T("已导入"), StringComparison.Ordinal)));
             }, immediate);
         }
 
@@ -318,7 +318,7 @@ namespace LarpLauncher
                 await ProcessSaves(() =>
                 {
                     var backup = game.Saves.Backup(source);
-                    return new SaveResult("已备份为「" + backup.Name + "」", backup.Id, false);
+                    return new SaveResult(UiText.T("已备份为「") + backup.Name + "」", backup.Id, false);
                 });
             }
             finally { backingUpSave = false; UpdateControls(); }
@@ -329,7 +329,7 @@ namespace LarpLauncher
             saveBusy = true;
             if (showStatus)
             {
-                saveMessage = "正在检查存档文件…";
+                saveMessage = UiText.T("正在检查存档文件…");
                 saveMessageError = false;
                 RefreshSaveControls();
             }

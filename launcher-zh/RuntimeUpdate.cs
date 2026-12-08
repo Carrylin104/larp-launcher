@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
@@ -66,7 +66,7 @@ namespace LarpLauncher
                 if (Is(Path.GetExtension(path), ".exe"))
                     return new RuntimeUpdate(ReadBinary(input, input.Length), fileName, IdentifyVersion(fileName));
                 if (!Is(Path.GetExtension(path), ".zip"))
-                    throw new IOException("请选择包含 larp.exe 的 ZIP，或直接选择 Larp 程序。");
+                    throw new IOException(UiText.T("请选择包含 larp.exe 的 ZIP，或直接选择 Larp 程序。"));
 
                 string archiveHash = Fingerprint(input);
                 input.Position = 0;
@@ -75,8 +75,8 @@ namespace LarpLauncher
                     var candidates = zip.Entries.Where(e => Is(e.Name, "larp.exe") && EntryPath(e) != null).ToArray();
                     var installedLayout = candidates.Where(e => Is(Path.GetFileName(Path.GetDirectoryName(EntryPath(e))), "bin")).ToArray();
                     if (installedLayout.Length > 0) candidates = installedLayout;
-                    if (candidates.Length == 0) throw new IOException("ZIP 里找不到 larp.exe。");
-                    if (candidates.Length != 1) throw new IOException("ZIP 里有多个 larp.exe，请选择只含一个版本的更新包。");
+                    if (candidates.Length == 0) throw new IOException(UiText.T("ZIP 里找不到 larp.exe。"));
+                    if (candidates.Length != 1) throw new IOException(UiText.T("ZIP 里有多个 larp.exe，请选择只含一个版本的更新包。"));
 
                     var entry = candidates[0];
                     string runtimePath = EntryPath(entry);
@@ -130,7 +130,7 @@ namespace LarpLauncher
             {
                 var existing = Fingerprint(game.RuntimePath(false));
                 if (!Is(existing, expectedFingerprint))
-                    throw new IOException("运行库版本刚发生变化。请再次选择更新包。");
+                    throw new IOException(UiText.T("运行库版本刚发生变化。请再次选择更新包。"));
                 if (Is(existing, SHA256) && !HasAssets) return false;
                 try
                 {
@@ -140,7 +140,7 @@ namespace LarpLauncher
                     if (Is(existing, SHA256) && changes.Length == 0) return false;
                     StageBackup(bundle, existing, changes);
                     var versions = new IniDocument(GameFiles.ReadText(game.RuntimeVersionsPath));
-                    versions.Set(null, SHA256, Version ?? "版本号未确认");
+                    versions.Set(null, SHA256, Version ?? UiText.T("版本号未确认"));
                     File.WriteAllText(bundle.Staged(".larp-releases.ini"), versions.Text(), new UTF8Encoding(false));
                     File.WriteAllBytes(bundle.Staged("larp.exe"), binary);
                     EnsureGameIdle(game);
@@ -159,7 +159,7 @@ namespace LarpLauncher
             return WithUpdateLock(game, delegate(RuntimeBundle bundle)
             {
                 var backup = game.RuntimeBackupPath;
-                if (!File.Exists(backup)) throw new IOException("还没有可恢复的运行库备份。");
+                if (!File.Exists(backup)) throw new IOException(UiText.T("还没有可恢复的运行库备份。"));
                 byte[] saved;
                 using (var file = File.OpenRead(backup)) saved = ReadBinary(file, file.Length);
                 ReadRuntimeStrings(saved);
@@ -202,7 +202,7 @@ namespace LarpLauncher
             }
             catch (IOException e)
             {
-                throw new IOException("另一个启动器正在启动游戏或更新运行库，请稍后重试。", e);
+                throw new IOException(UiText.T("另一个启动器正在启动游戏或更新运行库，请稍后重试。"), e);
             }
             using (updateLock)
             {
@@ -215,7 +215,7 @@ namespace LarpLauncher
 
         private static void EnsureGameIdle(GameFiles game)
         {
-            if (game.IsGameRunning()) throw new IOException("游戏正在运行。关闭游戏后可安装或恢复版本。");
+            if (game.IsGameRunning()) throw new IOException(UiText.T("游戏正在运行。关闭游戏后可安装或恢复版本。"));
         }
 
         private static Dictionary<string, string> FindAssets(ZipArchive zip, string runtimePath)
@@ -236,9 +236,9 @@ namespace LarpLauncher
                     : RuntimeBundle.AssetDirectories.FirstOrDefault(name => Is(name, relative.Substring(0, inner)));
                 if (group == null) continue;
                 string target = inner < 0 ? group : group + relative.Substring(inner);
-                if (entries.ContainsKey(target)) throw new IOException("更新包包含重复的配套文件。");
+                if (entries.ContainsKey(target)) throw new IOException(UiText.T("更新包包含重复的配套文件。"));
                 if (file.Length < 0 || file.Length > MaxAssetBytes - total || entries.Count >= 4096)
-                    throw new IOException("更新包的配套文件超出大小或数量上限。");
+                    throw new IOException(UiText.T("更新包的配套文件超出大小或数量上限。"));
                 entries.Add(target, file.FullName);
                 total += file.Length;
             }
@@ -256,7 +256,7 @@ namespace LarpLauncher
             }
             using (var input = File.OpenRead(archivePath))
             {
-                if (!Is(Fingerprint(input), archiveHash)) throw new IOException("导入的 ZIP 已被修改，请重新选择。");
+                if (!Is(Fingerprint(input), archiveHash)) throw new IOException(UiText.T("导入的 ZIP 已被修改，请重新选择。"));
                 input.Position = 0;
                 using (var zip = new ZipArchive(input, ZipArchiveMode.Read, true))
                 {
@@ -273,11 +273,11 @@ namespace LarpLauncher
                             while (remaining > 0)
                             {
                                 int read = content.Read(buffer, 0, (int)Math.Min(remaining, buffer.Length));
-                                if (read == 0) throw new IOException("更新包的配套文件不完整。");
+                                if (read == 0) throw new IOException(UiText.T("更新包的配套文件不完整。"));
                                 file.Write(buffer, 0, read);
                                 remaining -= read;
                             }
-                            if (content.ReadByte() != -1) throw new IOException("更新包的配套文件大小异常。");
+                            if (content.ReadByte() != -1) throw new IOException(UiText.T("更新包的配套文件大小异常。"));
                         }
                     }
                 }
@@ -304,22 +304,22 @@ namespace LarpLauncher
             var names = lines.Skip(1).ToArray();
             var allowed = RuntimeBundle.AssetDirectories.Concat(RuntimeBundle.AssetFiles);
             if (names.Distinct(StringComparer.Ordinal).Count() != names.Length || names.Any(name => !allowed.Contains(name)))
-                throw new IOException("上一版的配套文件备份记录无效。");
+                throw new IOException(UiText.T("上一版的配套文件备份记录无效。"));
             return names;
         }
 
         private static byte[] ReadBinary(Stream stream, long length)
         {
-            if (length < 256 || length > MaxBinaryBytes) throw new IOException("运行库文件大小异常。");
+            if (length < 256 || length > MaxBinaryBytes) throw new IOException(UiText.T("运行库文件大小异常。"));
             var data = new byte[(int)length];
             int offset = 0;
             while (offset < data.Length)
             {
                 int count = stream.Read(data, offset, data.Length - offset);
-                if (count == 0) throw new IOException("运行库文件不完整。");
+                if (count == 0) throw new IOException(UiText.T("运行库文件不完整。"));
                 offset += count;
             }
-            if (stream.ReadByte() != -1) throw new IOException("运行库大小与压缩包记录不匹配。");
+            if (stream.ReadByte() != -1) throw new IOException(UiText.T("运行库大小与压缩包记录不匹配。"));
             return data;
         }
 
@@ -329,12 +329,12 @@ namespace LarpLauncher
             if (data[0] != 'M' || data[1] != 'Z' || pe < 0x40 || pe > data.Length - 26 ||
                 BitConverter.ToUInt32(data, pe) != 0x4550 || BitConverter.ToUInt16(data, pe + 4) != 0x8664 ||
                 BitConverter.ToUInt16(data, pe + 24) != 0x20b || (BitConverter.ToUInt16(data, pe + 22) & 0x2002) != 2)
-                throw new IOException("请选择 Windows x64 版 Larp 运行程序。");
+                throw new IOException(UiText.T("请选择 Windows x64 版 Larp 运行程序。"));
 
             var strings = Encoding.ASCII.GetString(data);
             if (!strings.Contains("Run an Xbox Series title natively on Windows") ||
                 !strings.Contains("LARP_DATA_DIR") || !strings.Contains("LARP_CACHE_DIR"))
-                throw new IOException("文件特征与 Larp 运行程序不符。");
+                throw new IOException(UiText.T("文件特征与 Larp 运行程序不符。"));
             return strings;
         }
 

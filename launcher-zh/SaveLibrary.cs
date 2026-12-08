@@ -59,7 +59,7 @@ namespace LarpLauncher
 
         public string TitleDirectory(string id)
         {
-            if (!IsId(id)) throw new IOException("存档档案编号无效。");
+            if (!IsId(id)) throw new IOException(UiText.T("存档档案编号无效。"));
             return id == DefaultId ? Path.Combine(root, "data", TitleId) :
                 Path.Combine(Profiles, id, "data", TitleId);
         }
@@ -78,7 +78,7 @@ namespace LarpLauncher
 
         public SaveProfile[] List()
         {
-            var result = new List<SaveProfile> { new SaveProfile(DefaultId, "本机原存档", TitleDirectory(DefaultId)) };
+            var result = new List<SaveProfile> { new SaveProfile(DefaultId, UiText.T("本机原存档"), TitleDirectory(DefaultId)) };
             if (!Directory.Exists(Profiles) || !Unlinked(Profiles)) return result.ToArray();
             foreach (var directory in new DirectoryInfo(Profiles).EnumerateDirectories().OrderByDescending(info => info.CreationTimeUtc))
             {
@@ -92,7 +92,7 @@ namespace LarpLauncher
         public void EnsureInbox()
         {
             Directory.CreateDirectory(Inbox);
-            if (!Unlinked(Inbox)) throw new IOException("存档导入目录含链接。");
+            if (!Unlinked(Inbox)) throw new IOException(UiText.T("存档导入目录含链接。"));
         }
 
         public string[] ScanInbox(bool immediate)
@@ -115,7 +115,7 @@ namespace LarpLauncher
                 {
                     var profile = Import(path);
                     processed[path] = stamp;
-                    messages.Add("已导入「" + profile.Name + "」");
+                    messages.Add(UiText.T("已导入「") + profile.Name + "」");
                 }
                 catch (Exception ex)
                 {
@@ -143,7 +143,7 @@ namespace LarpLauncher
         public SaveProfile Import(string input)
         {
             string path = Path.GetFullPath(input).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-            if (!Accepts(path) || !Unlinked(path)) throw new IOException("请选择普通存档文件夹或 ZIP。");
+            if (!Accepts(path) || !Unlinked(path)) throw new IOException(UiText.T("请选择普通存档文件夹或 ZIP。"));
             string name = Directory.Exists(path) ? Path.GetFileName(path) : Path.GetFileNameWithoutExtension(path);
             name = Regex.Replace(name, @"[\r\n\t]+", " ").Trim();
             if (name.Length > 100) name = name.Substring(0, 100);
@@ -153,7 +153,7 @@ namespace LarpLauncher
             using (var file = File.OpenRead(path))
             using (var zip = new ZipArchive(file, ZipArchiveMode.Read))
             {
-                if (zip.Entries.Count > MaxFiles) throw new IOException("存档 ZIP 包含过多文件。");
+                if (zip.Entries.Count > MaxFiles) throw new IOException(UiText.T("存档 ZIP 包含过多文件。"));
                 return Publish(zip.Entries.Select(entry =>
                     new SourceFile(RuntimeUpdate.ArchivePath(entry.FullName), entry.Length, entry.Open)).ToArray(), name, null);
             }
@@ -183,7 +183,7 @@ namespace LarpLauncher
                 }
                 else
                 {
-                    if (files.Count >= MaxFiles) throw new IOException("存档目录包含过多文件。请选择包含 saves 的子目录。");
+                    if (files.Count >= MaxFiles) throw new IOException(UiText.T("存档目录包含过多文件。请选择包含 saves 的子目录。"));
                     files.Add(new SourceFile(entry, file.Length, () => File.OpenRead(file.FullName), file.LastWriteTimeUtc));
                 }
             }
@@ -206,8 +206,8 @@ namespace LarpLauncher
                 file.Path.IndexOf("/" + ProviderPath, StringComparison.OrdinalIgnoreCase) >= 0))
                 .Select(file => file.Path.Substring(0, file.Path.IndexOf(ProviderPath, StringComparison.OrdinalIgnoreCase)))
                 .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-            if (saveRoots.Length == 0) throw new IOException("找不到这款游戏的 Xbox 存档容器。");
-            if (saveRoots.Length != 1) throw new IOException("同一个导入包内有多套存档，请分别导入。");
+            if (saveRoots.Length == 0) throw new IOException(UiText.T("找不到这款游戏的 Xbox 存档容器。"));
+            if (saveRoots.Length != 1) throw new IOException(UiText.T("同一个导入包内有多套存档，请分别导入。"));
             string saveRoot = saveRoots[0] + ProviderPath;
             var versions = entries.Where(file => file.Path != null && file.Path.StartsWith(saveRoot, StringComparison.OrdinalIgnoreCase))
                 .Select(file => file.At(file.Path.Substring(saveRoot.Length)))
@@ -230,7 +230,7 @@ namespace LarpLauncher
                     hasProgress = hasProgress || blobs.Any(file => file.Length > 0);
                 payload.AddRange(files.Select(file => file.At("saves/" + ProviderPath + file.Path)));
             }
-            if (!hasProgress) throw new IOException("存档里没有完整的剧情进度容器（SARC）。");
+            if (!hasProgress) throw new IOException(UiText.T("存档里没有完整的剧情进度容器（SARC）。"));
 
             string parent = saveRoots[0];
             if (parent.EndsWith("saves/", StringComparison.OrdinalIgnoreCase) &&
@@ -242,13 +242,13 @@ namespace LarpLauncher
                     !BlockedStorageExtensions.Contains(Path.GetExtension(file.Path), StringComparer.OrdinalIgnoreCase)).ToArray();
             payload.AddRange(storageFiles.Select(file => file.At("storage/" + file.Path)));
             if (payload.Select(file => file.Path).Distinct(StringComparer.OrdinalIgnoreCase).Count() != payload.Count)
-                throw new IOException("存档包里有重复的容器文件。");
+                throw new IOException(UiText.T("存档包里有重复的容器文件。"));
             if (payload.Count > MaxFiles || payload.Any(file => file.Length < 0 || file.Length > MaxPayload) ||
                 payload.Sum(file => file.Length) > MaxPayload)
-                throw new IOException("存档包超出可导入的大小。");
+                throw new IOException(UiText.T("存档包超出可导入的大小。"));
 
             Directory.CreateDirectory(Profiles);
-            if (!Unlinked(Profiles)) throw new IOException("存档库目录含链接。");
+            if (!Unlinked(Profiles)) throw new IOException(UiText.T("存档库目录含链接。"));
             string staging = Path.Combine(Profiles, ".import-" + Guid.NewGuid().ToString("N"));
             string title = Path.Combine(staging, "data", TitleId);
             try
@@ -313,7 +313,7 @@ namespace LarpLauncher
                 {
                     string target = Path.GetFullPath(Path.Combine(title, file.Path.Replace('/', Path.DirectorySeparatorChar)));
                     if (!target.StartsWith(title + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-                        throw new IOException("存档文件路径无效。");
+                        throw new IOException(UiText.T("存档文件路径无效。"));
                     Directory.CreateDirectory(Path.GetDirectoryName(target));
                     byte[] header = Utf8.GetBytes(file.Path.ToLowerInvariant() + "\0" + file.Length.ToString(CultureInfo.InvariantCulture) + "\0");
                     hash.TransformBlock(header, 0, header.Length, header, 0);
@@ -324,12 +324,12 @@ namespace LarpLauncher
                         while (remaining > 0)
                         {
                             int count = input.Read(buffer, 0, (int)Math.Min(remaining, buffer.Length));
-                            if (count == 0) throw new IOException("存档文件没有复制完整，请稍后重试。");
+                            if (count == 0) throw new IOException(UiText.T("存档文件没有复制完整，请稍后重试。"));
                             output.Write(buffer, 0, count);
                             hash.TransformBlock(buffer, 0, count, buffer, 0);
                             remaining -= count;
                         }
-                        if (input.ReadByte() != -1) throw new IOException("存档仍在变化，请稍后重试。");
+                        if (input.ReadByte() != -1) throw new IOException(UiText.T("存档仍在变化，请稍后重试。"));
                     }
                 }
                 hash.TransformFinalBlock(new byte[0], 0, 0);

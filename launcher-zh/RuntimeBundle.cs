@@ -72,7 +72,7 @@ namespace LarpLauncher
                 {
                     if (line.Length < 3 || (line[0] != '0' && line[0] != '1') || line[1] != ' ' ||
                         !Managed.Contains(line.Substring(2), StringComparer.Ordinal) || !seen.Add(line.Substring(2)))
-                        throw new IOException("上一次更新的恢复记录无效。");
+                        throw new IOException(UiText.T("上一次更新的恢复记录无效。"));
                     plan.Add(new SwapEntry(line.Substring(2), line[0] == '1'));
                 }
                 foreach (var item in Enumerable.Reverse(plan))
@@ -161,7 +161,7 @@ namespace LarpLauncher
         private static void EnsureUnlinked(string path)
         {
             if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
-                throw new IOException("更新目录含链接，无法安全替换 " + Path.GetFileName(path) + "。");
+                throw new IOException(UiText.T("更新目录含链接，无法安全替换 ") + Path.GetFileName(path) + "。");
         }
 
         private static void WriteMarker(string path, string text)

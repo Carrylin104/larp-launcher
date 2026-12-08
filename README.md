@@ -2,7 +2,7 @@
 
 这是 Carrylin104 制作的 Windows x64 社区启动器，面向已经在 Windows 上使用 Larp 的玩家。它把启动游戏、调整画面、查看运行库版本、切换存档和排查闪退放进同一个中文界面。
 
-[下载 Windows x64 免安装包](https://github.com/Carrylin104/larp-launcher/releases/download/v0.18/larp-launcher-zh-v0.18-win-x64.zip) · [发行说明与 SHA-256 校验文件](https://github.com/Carrylin104/larp-launcher/releases/tag/v0.18) · [详细指南与源码](launcher-zh/)
+[下载 Windows x64 免安装包](https://github.com/Carrylin104/larp-launcher/releases/download/v2.0/larp-launcher-zh-v2.0-win-x64.zip) · [发行说明与 SHA-256 校验文件](https://github.com/Carrylin104/larp-launcher/releases/tag/v2.0) · [详细指南与源码](launcher-zh/)
 
 > 启动器可单独打开，不用编译。启动游戏另需配置好 Larp 运行库，并准备自己的本地游戏文件；免安装包不包含游戏、运行库、存档或个人配置。
 
@@ -15,11 +15,11 @@
 | 版本管理 | 浏览 LarpCity 的官方正式版、预发布版和源码标签；对照本机版本。受支持的 Windows NVIDIA 稳定版可以另外手动下载、校验和切换。 |
 | 存档管理 | 导入 ZIP 或文件夹、备份当前存档、切换已导入的存档，或恢复原存档。 |
 | 日志与目录 | 检查启动日志和崩溃记录；运行库提供兼容的性能日志时，可查看原生 FPS、帧间隔和 P99 帧时间。 |
-| 个性化 | 切换主题，使用内置或本地背景图，调整面板透明度。 |
+| 个性化 | 切换简体中文或 English、切换主题、设置背景图和面板透明度。 |
 
 ## 下载和第一次启动
 
-**先打开看看：** 在 [Release](https://github.com/Carrylin104/larp-launcher/releases/tag/v0.18) 的 Assets 里下载 `larp-launcher-zh-v0.18-win-x64.zip`，不要误下 GitHub 自动生成的 `Source code`。在安装了 .NET Framework 4.8 的 Windows x64 上，完整解压 ZIP，再双击 `Larp 启动器.exe`。保留同目录下两份 `Larp.Home.v017.*.ps1`。
+**先打开看看：** 在 [Release](https://github.com/Carrylin104/larp-launcher/releases/tag/v2.0) 的 Assets 里下载 `larp-launcher-zh-v2.0-win-x64.zip`，不要误下 GitHub 自动生成的 `Source code`。在安装了 .NET Framework 4.8 的 Windows x64 上，完整解压 ZIP，再双击 `Larp 启动器.exe`。保留同目录下两份 `Larp.Home.v017.*.ps1`。
 
 **要启动游戏：**
 
@@ -29,6 +29,11 @@
 4. 在首页选一个预设，或在「画面设置」手动调整并保存，再点「启动游戏」。首次加载比较久时，先到「日志与目录」看运行库是否仍在编译或加载。
 
 ## 常用功能怎么用
+
+### 切换启动器语言
+
+在「个性化 → 界面语言」点 English；切回时在 Appearance 点「简体中文」。切换后启动器会重新打开并记住选择，不改游戏内语言。切换前请先保存未保存的设置。
+
 
 ### 选画质或性能预设
 
@@ -68,6 +73,6 @@
 
 ## 校验、源码和反馈
 
-- **校验下载：** 在 PowerShell 运行 `Get-FileHash .\larp-launcher-zh-v0.18-win-x64.zip -Algorithm SHA256`，与发行页的 `SHA256SUMS.txt` 比对。
+- **校验下载：** 在 PowerShell 运行 `Get-FileHash .\larp-launcher-zh-v2.0-win-x64.zip -Algorithm SHA256`，与发行页的 `SHA256SUMS.txt` 比对。
 - **源码与构建：** 见 [`launcher-zh/`](launcher-zh/)、[更新日志](launcher-zh/CHANGELOG.md) 和 [许可证](LICENSE)。旧版界面可参考 [v0.1.0 截图](https://github.com/Carrylin104/larp-launcher/releases/download/v0.1.0/launcher-version-management.png)。
 - **问题反馈：** 到 [Issues](https://github.com/Carrylin104/larp-launcher/issues) 留下启动器版本、Larp 运行库版本、Windows 版本、显卡、复现步骤和相关日志片段。请先遮住个人路径、用户名和其他私密信息，不要上传游戏文件或存档。

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -35,7 +35,7 @@ namespace LarpLauncher
         public static List<GraphicsOption> ReadCatalog()
         {
             var options = new List<GraphicsOption>();
-            using (var reader = new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("settings.tsv")))
+            using (var reader = new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream(UiText.English ? "settings.en.tsv" : "settings.tsv")))
             {
                 string line;
                 while ((line = reader.ReadLine()) != null)
@@ -170,7 +170,7 @@ namespace LarpLauncher
         public string SetGameDirectory(string folder)
         {
             folder = Path.GetFullPath(folder);
-            if (!ValidGame(folder)) throw new IOException("该目录里没有 " + Title + "。");
+            if (!ValidGame(folder)) throw new IOException(UiText.T("该目录里没有 ") + Title + "。");
             var old = ReadText(GameDirPath);
             if (!String.Equals(old.Trim(), folder, StringComparison.OrdinalIgnoreCase))
                 WriteText(GameDirPath, old, folder + Environment.NewLine, new UTF8Encoding(true));
@@ -238,7 +238,7 @@ namespace LarpLauncher
         public void SelectSaveProfile(string id)
         {
             RequireEnhancedScript();
-            if (!SaveLibrary.IsId(id) || !Saves.Ready(id)) throw new IOException("这份存档档案已不存在。");
+            if (!SaveLibrary.IsId(id) || !Saves.Ready(id)) throw new IOException(UiText.T("这份存档档案已不存在。"));
             var document = new IniDocument(ReadText(OptionsPath), true);
             document.Set(null, "save_profile", id);
             WriteText(OptionsPath, document.Original, document.Text());
@@ -250,16 +250,16 @@ namespace LarpLauncher
             string profile;
             string path = ActiveGraphicsPath(out profile);
             if (!String.Equals(path, baseline.SourcePath, StringComparison.OrdinalIgnoreCase))
-                throw new IOException("当前存档档案与编辑时不同。请重新读取后再保存，不会写入其他档案。");
+                throw new IOException(UiText.T("当前存档档案与编辑时不同。请重新读取后再保存，不会写入其他档案。"));
             var current = new IniDocument(ReadText(path));
             foreach (var option in catalog)
             {
                 string value;
                 if (!changes.TryGetValue(option.Key, out value)) continue;
-                if (!option.Accepts(value)) throw new IOException(option.Name + "的值无效。");
+                if (!option.Accepts(value)) throw new IOException(option.Name + UiText.T("的值无效。"));
                 string onDisk = current.Get(option.Key);
                 if (!Same(onDisk, baseline.Get(option.Key)) && !Same(onDisk, value))
-                    throw new IOException("游戏或其他程序修改了“" + option.Name + "”。请重新读取设置后再修改。");
+                    throw new IOException(UiText.T("游戏或其他程序修改了“") + option.Name + UiText.T("”。请重新读取设置后再修改。"));
                 current.Set(option.Section, option.Key, value);
             }
             WithGraphicsLock(profile, delegate { SaveRecoverable(path, profile, current.Original, current.Text()); });
@@ -298,8 +298,8 @@ namespace LarpLauncher
         {
             string powershell = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
             ScriptKind kind=DetectScript();
-            if(kind!=ScriptKind.Enhanced && kind!=ScriptKind.Stock124)throw new IOException("未识别启动脚本，未生成启动命令。");
-            if(kind==ScriptKind.Stock124 && chinese)throw new IOException("官方标准脚本不支持指定中文参数。");
+            if(kind!=ScriptKind.Enhanced && kind!=ScriptKind.Stock124)throw new IOException(UiText.T("未识别启动脚本，未生成启动命令。"));
+            if(kind==ScriptKind.Stock124 && chinese)throw new IOException(UiText.T("官方标准脚本不支持指定中文参数。"));
             string language = kind==ScriptKind.Stock124?"":builtInLanguage ? (chinese ? " -RuntimeLanguage zh-CN" : " -RuntimeLanguage en") :
                 (chinese ? " -Chinese" : "");
             var start = new ProcessStartInfo(powershell,
@@ -351,10 +351,10 @@ namespace LarpLauncher
             if (reason.IndexOf("host GPU failure", StringComparison.OrdinalIgnoreCase) >= 0)
             {
                 var code = Regex.Match(reason, @"device removed: .*?\((0x[0-9a-f]+)\)", RegexOptions.IgnoreCase);
-                return code.Success ? "显卡设备中断（" + code.Groups[1].Value + "）" : "显卡设备中断";
+                return code.Success ? UiText.T("显卡设备中断（") + code.Groups[1].Value + "）" : UiText.T("显卡设备中断");
             }
             var exception = ExceptionCode.Match(reason);
-            return exception.Success ? "游戏报告未处理的异常（" + exception.Groups["code"].Value + "）" : "Larp 记录了异常退出";
+            return exception.Success ? UiText.T("游戏报告未处理的异常（") + exception.Groups["code"].Value + "）" : UiText.T("Larp 记录了异常退出");
         }
 
         private static void AppendTail(StringBuilder to, string path, bool error)
@@ -371,7 +371,7 @@ namespace LarpLauncher
                         var text = reader.ReadToEnd();
                         if (text.Length > 0)
                         {
-                            if (error && to.Length > 0) to.AppendLine().AppendLine("──────── 运行诊断 ────────");
+                            if (error && to.Length > 0) to.AppendLine().AppendLine(UiText.T("──────── 运行诊断 ────────"));
                             to.Append(text);
                         }
                     }
@@ -393,10 +393,10 @@ namespace LarpLauncher
             {
                 File.WriteAllText(temporary, content, encoding ?? Utf8);
                 if (!String.Equals(ReadText(path), expected, StringComparison.Ordinal))
-                    throw new IOException("配置文件刚被其他程序修改。请重新读取后再保存。");
+                    throw new IOException(UiText.T("配置文件刚被其他程序修改。请重新读取后再保存。"));
                 const uint replaceExisting = 1, writeThrough = 8;
                 if (!MoveFileEx(temporary, path, replaceExisting | writeThrough))
-                    throw new IOException("无法写入 " + Path.GetFileName(path) + "。", new Win32Exception());
+                    throw new IOException(UiText.T("无法写入 ") + Path.GetFileName(path) + "。", new Win32Exception());
             }
             finally
             {

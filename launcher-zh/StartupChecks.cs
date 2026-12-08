@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -39,9 +39,9 @@ namespace LarpLauncher
                     string key = equals < 0 ? "" : line.Substring(0, equals).Trim().ToLowerInvariant();
                     if (equals < 0 || !values.ContainsKey(key) || (stock && !String.Equals(key,"frame_rate",StringComparison.OrdinalIgnoreCase) && !String.Equals(key,"stream_budget",StringComparison.OrdinalIgnoreCase)))
                     {
-                        issues.Add("options.ini 第 " + lineNo + " 行：" + (equals < 0 ?
-                            "应写成 选项名 = 值；注释请以 ; 开头。" :
-                            "不支持“" + Ellipsis(key, 36) + "”；支持 " + String.Join("、", stock?new[]{"frame_rate","stream_budget"}:LaunchKeys) + "。"));
+                        issues.Add(UiText.T("options.ini 第 ") + lineNo + UiText.T(" 行：") + (equals < 0 ?
+                            UiText.T("应写成 选项名 = 值；注释请以 ; 开头。") :
+                            UiText.T("不支持“") + Ellipsis(key, 36) + UiText.T("”；支持 ") + String.Join("、", stock?new[]{"frame_rate","stream_budget"}:LaunchKeys) + "。"));
                         continue;
                     }
                     values[key] = line.Substring(equals + 1).Trim().ToLowerInvariant();
@@ -51,16 +51,16 @@ namespace LarpLauncher
             Action<string, bool, string> validate = delegate(string key, bool valid, string expected)
             {
                 if (!valid)
-                    issues.Add("options.ini 第 " + lineFor[key] + " 行：" + key + " 应为 " + expected +
-                        "，当前为“" + Ellipsis(values[key], 24) + "”。");
+                    issues.Add(UiText.T("options.ini 第 ") + lineFor[key] + UiText.T(" 行：") + key + UiText.T(" 应为 ") + expected +
+                        UiText.T("，当前为“") + Ellipsis(values[key], 24) + "”。");
             };
-            validate("frame_rate", (stock?new[]{"30","40","60"}:new[]{"default","30","40","60"}).Contains(values["frame_rate"]), stock?"30、40 或 60（官方标准脚本不接受 default）":"default、30、40 或 60");
-            validate("stream_budget", Regex.IsMatch(values["stream_budget"], @"\A(default|[1-9][0-9]{0,6})\z"), "default 或 1–9999999 的整数（MB）");
-            int mb; if(stable124 && Int32.TryParse(values["stream_budget"],out mb) && mb>1048576)issues.Add("stream_budget 超出 v1.2.4 的 1–1048576 MB 范围。请核对 options.ini，当前未改写。");
-            validate("prompt_style", PromptStyles.Contains(values["prompt_style"]), "auto、xbox、playstation 或 keys");
+            validate("frame_rate", (stock?new[]{"30","40","60"}:new[]{"default","30","40","60"}).Contains(values["frame_rate"]), stock?UiText.T("30、40 或 60（官方标准脚本不接受 default）"):UiText.T("default、30、40 或 60"));
+            validate("stream_budget", Regex.IsMatch(values["stream_budget"], @"\A(default|[1-9][0-9]{0,6})\z"), UiText.T("default 或 1–9999999 的整数（MB）"));
+            int mb; if(stable124 && Int32.TryParse(values["stream_budget"],out mb) && mb>1048576)issues.Add(UiText.T("stream_budget 超出 v1.2.4 的 1–1048576 MB 范围。请核对 options.ini，当前未改写。"));
+            validate("prompt_style", PromptStyles.Contains(values["prompt_style"]), UiText.T("auto、xbox、playstation 或 keys"));
             bool validId = SaveLibrary.IsId(values["save_profile"]);
-            validate("save_profile", validId, "default 或 32 位十六进制档案编号");
-            if (validId && !Saves.Ready(values["save_profile"])) issues.Add("所选存档档案不存在或不完整，请在“存档管理”切换到现有档案。");
+            validate("save_profile", validId, UiText.T("default 或 32 位十六进制档案编号"));
+            if (validId && !Saves.Ready(values["save_profile"])) issues.Add(UiText.T("所选存档档案不存在或不完整，请在“存档管理”切换到现有档案。"));
             return values;
         }
         private static string Ellipsis(string text, int limit)
@@ -71,31 +71,31 @@ namespace LarpLauncher
         public string CheckBeforeLaunch(string selectedFolder, bool needsSeparateChineseRuntime)
         {
             var issues = new List<string>();
-            if (!ValidGame(selectedFolder)) issues.Add("游戏目录无效。用“选择游戏目录”定位到含 " + Title + " 的文件夹。");
-            if (!File.Exists(ScriptPath)) issues.Add("缺少 bin\\launch.ps1。请核对启动器所在目录与安装包。");
+            if (!ValidGame(selectedFolder)) issues.Add(UiText.T("游戏目录无效。用“选择游戏目录”定位到含 ") + Title + UiText.T(" 的文件夹。"));
+            if (!File.Exists(ScriptPath)) issues.Add(UiText.T("缺少 bin\\launch.ps1。请核对启动器所在目录与安装包。"));
             if (!File.Exists(RuntimePath(needsSeparateChineseRuntime)))
-                issues.Add("缺少 bin\\" + RuntimeName(needsSeparateChineseRuntime) + "。请核对“运行库”选择或安装目录。");
+                issues.Add(UiText.T("缺少 bin\\") + RuntimeName(needsSeparateChineseRuntime) + UiText.T("。请核对“运行库”选择或安装目录。"));
             var script=DetectScript();
-            if(script==ScriptKind.Unverified)issues.Add("启动脚本指纹未核验，不传入参数。请核对文件来源，恢复已验证的脚本后重新读取。");
-            if(script==ScriptKind.Stock124 && needsSeparateChineseRuntime)issues.Add("官方标准脚本不接受中文版启动参数；请用运行库默认语言或已核验的增强脚本。");
+            if(script==ScriptKind.Unverified)issues.Add(UiText.T("启动脚本指纹未核验，不传入参数。请核对文件来源，恢复已验证的脚本后重新读取。"));
+            if(script==ScriptKind.Stock124 && needsSeparateChineseRuntime)issues.Add(UiText.T("官方标准脚本不接受中文版启动参数；请用运行库默认语言或已核验的增强脚本。"));
             var opt = ReadLaunchOptions(issues,script,StableWindows.Eq(StableWindows.Verified(RuntimeUpdate.Fingerprint(RuntimePath(false))),StableWindows.Current));
             if (issues.Count != 0)
             {
-                string rest = issues.Count > 6 ? "\n另有 " + (issues.Count - 6) + " 项；修复后可重新检查。" : "";
-                throw new IOException(String.Join("\n", issues.Take(6).Select(s => "• " + s)) + rest + "\n启动器目录：" + Root);
+                string rest = issues.Count > 6 ? UiText.T("\n另有 ") + (issues.Count - 6) + UiText.T(" 项；修复后可重新检查。") : "";
+                throw new IOException(String.Join("\n", issues.Take(6).Select(s => "• " + s)) + rest + UiText.T("\n启动器目录：") + Root);
             }
-            string frame = opt["frame_rate"] == "default" ? "由 F10 / 画面配置控制" : opt["frame_rate"] + " FPS";
-            string budget = opt["stream_budget"] == "default" ? "运行库默认" : opt["stream_budget"] + " MB";
-            string prompt = opt["prompt_style"] == "auto" ? "自动" : opt["prompt_style"];
-            return "已找到所选游戏文件、启动脚本和运行库；存档档案选择和 options.ini 格式通过检查。" +
-                "\n启动入口："+StableWindows.Describe(script)+"\n帧率：" + frame + "　流送预算：" + budget + "　按键提示：" + prompt + "\n启动器目录：" + Root;
+            string frame = opt["frame_rate"] == "default" ? UiText.T("由 F10 / 画面配置控制") : opt["frame_rate"] + " FPS";
+            string budget = opt["stream_budget"] == "default" ? UiText.T("运行库默认") : opt["stream_budget"] + " MB";
+            string prompt = opt["prompt_style"] == "auto" ? UiText.T("自动") : opt["prompt_style"];
+            return UiText.T("已找到所选游戏文件、启动脚本和运行库；存档档案选择和 options.ini 格式通过检查。") +
+                UiText.T("\n启动入口：")+StableWindows.Describe(script)+UiText.T("\n帧率：") + frame + UiText.T("　流送预算：") + budget + UiText.T("　按键提示：") + prompt + UiText.T("\n启动器目录：") + Root;
         }
 
         private string ActiveGraphicsPath(out string id)
         {
             id = SaveProfileId;
             if (!SaveLibrary.IsId(id) || !Saves.Ready(id))
-                throw new IOException("当前存档档案失效，未改动画面配置。请先在“存档管理”选择有效档案。");
+                throw new IOException(UiText.T("当前存档档案失效，未改动画面配置。请先在“存档管理”选择有效档案。"));
             return Path.Combine(Saves.TitleDirectory(id), "settings.ini");
         }
         private string UndoPath(string id)
@@ -131,11 +131,11 @@ namespace LarpLauncher
             try
             {
                 File.WriteAllBytes(temp, next);
-                if (!EqualRaw(RawOrNull(path), expected)) throw new IOException("配置文件已被其他程序修改，未覆盖。请重新读取。");
+                if (!EqualRaw(RawOrNull(path), expected)) throw new IOException(UiText.T("配置文件已被其他程序修改，未覆盖。请重新读取。"));
                 if (expected == null) { File.Move(temp, path); return; }
                 File.Replace(temp, path, previous);
                 if (!EqualRaw(RawOrNull(previous), expected))
-                    throw new IOException("保存时发生并发修改。替换前的文件已保留在：" + previous);
+                    throw new IOException(UiText.T("保存时发生并发修改。替换前的文件已保留在：") + previous);
                 File.Delete(previous);
             }
             finally { if (File.Exists(temp)) File.Delete(temp); }
@@ -146,7 +146,7 @@ namespace LarpLauncher
             Directory.CreateDirectory(Path.GetDirectoryName(lockPath));
             FileStream held;
             try { held = new FileStream(lockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
-            catch (IOException) { throw new IOException("另一项操作正在写入该档案，或配置目录不可写。请稍后重试。"); }
+            catch (IOException) { throw new IOException(UiText.T("另一项操作正在写入该档案，或配置目录不可写。请稍后重试。")); }
             using (held) operation();
         }
         private void SaveRecoverable(string path, string id, string expectedText, string nextText)
@@ -154,7 +154,7 @@ namespace LarpLauncher
             if (String.Equals(expectedText, nextText, StringComparison.Ordinal)) return;
             byte[] previous = RawOrNull(path);
             if (!String.Equals(DecodeRaw(previous), expectedText, StringComparison.Ordinal))
-                throw new IOException("配置文件已被其他程序修改，未保存。请重新读取。");
+                throw new IOException(UiText.T("配置文件已被其他程序修改，未保存。请重新读取。"));
             byte[] next = Utf8.GetBytes(nextText);
             string undo = UndoPath(id);
             // Bind the receipt to both exact byte sequences, including any original UTF BOM.
@@ -174,29 +174,29 @@ namespace LarpLauncher
         {
             string id;
             string path = ActiveGraphicsPath(out id);
-            if (!File.Exists(UndoPath(id))) throw new IOException("此档案没有可撤销的画面保存。只记录用此版本保存的最近一次。");
+            if (!File.Exists(UndoPath(id))) throw new IOException(UiText.T("此档案没有可撤销的画面保存。只记录用此版本保存的最近一次。"));
             WithGraphicsLock(id, delegate { UndoGraphicsLocked(path, id); });
         }
         private void UndoGraphicsLocked(string path, string id)
         {
             string undo = UndoPath(id);
             string receipt = ReadText(undo);
-            if (receipt.Length == 0) throw new IOException("此档案没有可撤销的画面保存。只记录用此版本保存的最近一次。");
+            if (receipt.Length == 0) throw new IOException(UiText.T("此档案没有可撤销的画面保存。只记录用此版本保存的最近一次。"));
             string[] part = receipt.Split('\n');
-            if (part.Length != 4 || part[0] != "larp-graphics/1") throw new IOException("撤销记录格式不正确，未修改画面配置。");
+            if (part.Length != 4 || part[0] != "larp-graphics/1") throw new IOException(UiText.T("撤销记录格式不正确，未修改画面配置。"));
             byte[] current = RawOrNull(path);
             if (current == null || part[1] != Digest(current))
-                throw new IOException("配置文件在上次保存后又被修改或移走，未覆盖。请重新读取当前配置。");
+                throw new IOException(UiText.T("配置文件在上次保存后又被修改或移走，未覆盖。请重新读取当前配置。"));
             if (part[2] == "absent")
             {
-                if (part[3].Length != 0) throw new IOException("撤销记录不完整，未修改画面配置。");
+                if (part[3].Length != 0) throw new IOException(UiText.T("撤销记录不完整，未修改画面配置。"));
                 // Original was absent. Keep the undone file separate; do not remove other files.
                 string archived = Path.Combine(Path.GetDirectoryName(undo), id + "." + Guid.NewGuid().ToString("N") + ".undone");
                 File.Move(path, archived);
                 if (!EqualRaw(RawOrNull(archived), current))
                 {
                     if (!File.Exists(path)) File.Move(archived, path);
-                    throw new IOException("配置文件同时被其他程序修改。已保留该版本，请重新读取。");
+                    throw new IOException(UiText.T("配置文件同时被其他程序修改。已保留该版本，请重新读取。"));
                 }
                 File.Delete(archived);
             }
@@ -204,8 +204,8 @@ namespace LarpLauncher
             {
                 byte[] original;
                 try { original = Convert.FromBase64String(part[3]); }
-                catch (FormatException) { throw new IOException("撤销记录损坏，未修改画面配置。"); }
-                if (Digest(original) != part[2]) throw new IOException("撤销记录校验失败，未修改画面配置。");
+                catch (FormatException) { throw new IOException(UiText.T("撤销记录损坏，未修改画面配置。")); }
+                if (Digest(original) != part[2]) throw new IOException(UiText.T("撤销记录校验失败，未修改画面配置。"));
                 SwapObserved(path, current, original);
             }
             // Stale records cannot be replayed against a new file version.
@@ -220,27 +220,27 @@ namespace LarpLauncher
             try
             {
                 string report = game.CheckBeforeLaunch(gameDirectory, WantsChinese && !builtInLanguage);
-                Say("启动前检查通过。没有启动游戏。", false);
-                MessageBox.Show(this, report + "\n\n此次检查没有启动游戏，也不代表实机运行已验证。", "启动前检查 · 通过", MessageBoxButton.OK, MessageBoxImage.Information);
+                Say(UiText.T("启动前检查通过。没有启动游戏。"), false);
+                MessageBox.Show(this, report + UiText.T("\n\n此次检查没有启动游戏，也不代表实机运行已验证。"), UiText.T("启动前检查 · 通过"), MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception error)
             {
-                Say("启动前检查未通过，请按提示修复后重试。", true);
-                MessageBox.Show(this, error.Message, "启动前检查 · 需要处理", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Say(UiText.T("启动前检查未通过，请按提示修复后重试。"), true);
+                MessageBox.Show(this, error.Message, UiText.T("启动前检查 · 需要处理"), MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
         private void UndoGraphicsAction()
         {
             RequireIdle();
-            if (updating || backingUpSave) throw new IOException("请等待当前操作完成后再撤销。");
-            if (pending.Count != 0) throw new IOException("有未保存的修改。请先保存，或点击“重新读取”放弃草稿，再撤销上次保存。");
-            if (MessageBox.Show(this, "将恢复本档案上一次保存画面设置之前的状态，不改动存档进度。继续？",
-                "撤销上次画面保存", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+            if (updating || backingUpSave) throw new IOException(UiText.T("请等待当前操作完成后再撤销。"));
+            if (pending.Count != 0) throw new IOException(UiText.T("有未保存的修改。请先保存，或点击“重新读取”放弃草稿，再撤销上次保存。"));
+            if (MessageBox.Show(this, UiText.T("将恢复本档案上一次保存画面设置之前的状态，不改动存档进度。继续？"),
+                UiText.T("撤销上次画面保存"), MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
             game.UndoGraphics();
             baseline = game.ReadGraphics();
             SelectTab(tab);
             UpdateControls();
-            Say("已撤销本档案上次画面保存。存档进度未改动。", false);
+            Say(UiText.T("已撤销本档案上次画面保存。存档进度未改动。"), false);
         }
     }
 }

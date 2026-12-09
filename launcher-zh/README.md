@@ -2,7 +2,7 @@
 
 面向已有 Windows 版 Larp 的社区启动器。可以在启动前调整画面和按键提示、切换运行库版本、管理多份剧情存档，以及查看原生帧率和启动日志。
 
-[项目主页](../README.md) · [下载 Windows x64](https://github.com/Carrylin104/larp-launcher/releases/download/v2.0/larp-launcher-zh-v2.0-win-x64.zip) · [发布页与校验文件](https://github.com/Carrylin104/larp-launcher/releases/tag/v2.0) · [Larp 上游指南](https://github.com/larpcity/larp/blob/main/docs/setup-and-quickstart.md)
+[项目主页](../README.md) · [下载与校验](../README.md#下载) · [Larp 上游指南](https://github.com/larpcity/larp/blob/main/docs/setup-and-quickstart.md)
 
 ## v0.18 的官方版本目录
 
@@ -59,7 +59,7 @@
 下载后可以把安装 ZIP 的 SHA-256 与发布页的 `SHA256SUMS.txt` 对照。
 
 ```powershell
-Get-FileHash .\larp-launcher-zh-v2.0-win-x64.zip -Algorithm SHA256
+Get-FileHash .\larp-launcher-zh-v0.25.0-win-x64.zip -Algorithm SHA256
 ```
 
 在安装了 .NET Framework 4.8 的 64 位 Windows 上，从本仓库的 `launcher-zh` 目录运行。

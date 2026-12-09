@@ -4,9 +4,27 @@
 
 Carrylin104's Windows x64 community launcher brings game startup, graphics settings, Larp runtime versions, saved games, and crash logs into one interface.
 
-[Download the portable Windows x64 ZIP](https://github.com/Carrylin104/larp-launcher/releases/download/v2.0/larp-launcher-zh-v2.0-win-x64.zip) · [Release notes and SHA-256 checksums](https://github.com/Carrylin104/larp-launcher/releases/tag/v2.0) · [Detailed Chinese guide and source](launcher-zh/)
+## Downloads
 
-> Open the portable launcher directly on Windows x64. To start the game, set up the Larp runtime and select your local game files. The ZIP contains the launcher and its adapter scripts.
+| Version | Which package to choose | Download |
+| --- | --- | --- |
+| **v0.25.0 stable** | An existing compatible Windows Larp setup, with a quick-install wizard | [Windows x64 ZIP](https://github.com/Carrylin104/larp-launcher/releases/download/v0.25.0/larp-launcher-zh-v0.25.0-win-x64.zip) · [Source](https://github.com/Carrylin104/larp-launcher/releases/download/v0.25.0/v0.25.0-source.zip) · [Release notes and checksums](https://github.com/Carrylin104/larp-launcher/releases/tag/v0.25.0) |
+| **v0.25.0-rc.4 preview** | Official Larp v1.3.0 for Windows NVIDIA, with the plugin marketplace | [Windows x64 ZIP](https://github.com/Carrylin104/larp-launcher/releases/download/v0.25.0-rc.4/Larp-0.25.0-rc.4-for-1.3.0-win-x64.zip) · [Source](https://github.com/Carrylin104/larp-launcher/releases/download/v0.25.0-rc.4/Larp-0.25.0-rc.4-for-1.3.0-source.zip) · [Release notes and checksums](https://github.com/Carrylin104/larp-launcher/releases/tag/v0.25.0-rc.4) |
+
+> To start the game, set up the Larp runtime and select your local game files. The portable ZIP contains the launcher and its adapter scripts.
+
+## What's new
+
+- **Quick install**. The stable release can find an existing Larp setup, copy the launcher and its scripts, and create a desktop shortcut.
+- **Runtime rollback**. Updates installed through the launcher keep a copy of the previous runtime. The preview release adds a rollback button to Home.
+- **GitHub plugin marketplace**. In the preview release, import Windows x64 DLL, ASI, or ZIP assets from public releases. Review the files and SHA-256 before choosing whether to enable the plugin.
+- **Updated Home page**. In the preview release, switch between Series X and Series S and expand launch settings, personal presets, or hardware details as needed.
+
+## Screenshot
+
+![Larp Launcher v0.25.0-rc.4 English Home page with launch, rollback, and graphics presets](docs/images/launcher-rc4-home-en.png)
+
+_Home page in the v0.25.0-rc.4 preview_
 
 ## Features
 
@@ -19,13 +37,12 @@ Carrylin104's Windows x64 community launcher brings game startup, graphics setti
 | Logs and folders | Read startup and crash logs. Compatible runtime logs also show native FPS, frame intervals, and P99 frame times. |
 | Appearance | Switch between English and Simplified Chinese, change themes, set a background, and adjust panel opacity. |
 
-## Download and first launch
+## Installation and first launch
 
-1. Open the [v2.0 release](https://github.com/Carrylin104/larp-launcher/releases/tag/v2.0). Under **Assets**, download `larp-launcher-zh-v2.0-win-x64.zip`. On Windows x64 with .NET Framework 4.8, extract the full ZIP and open `Larp 启动器.exe`. Keep the two `Larp.Home.v017.*.ps1` scripts next to the EXE.
-2. To start the game, follow the [upstream Larp setup guide](https://github.com/larpcity/larp/blob/main/docs/setup-and-quickstart.md) and prepare your local game directory.
-3. Close the game and any older launcher. Copy the new EXE and its two adapter scripts to your configured **Larp root**, alongside the `bin` folder. Keep the runtime's `bin/launch.ps1` in place. Back up the old launcher EXE before replacing it.
-4. Open the launcher and choose **Select game folder**. Select `game_scarlett_master.exe` in your local game directory. The Larp root holds the launcher and runtime. The game directory holds the game files.
-5. Choose a Home preset or save your own graphics settings, then click **Launch game**. If first startup takes a while, check **Logs and folders** for compilation or loading progress.
+1. On Windows x64 with .NET Framework 4.8, configure the runtime using the [Larp setup guide](https://github.com/larpcity/larp/blob/main/docs/setup-and-quickstart.md) and prepare your local game directory. The preview uses the [Larp v1.3.0 Windows NVIDIA FULL package](https://github.com/larpcity/larp/releases/tag/v1.3.0).
+2. Select a **Windows x64 ZIP** from the table and extract it in full. For the stable release, open `Larp 启动器.exe` and select your existing Larp folder in the quick-install wizard.
+3. For the preview or a manual install, close the game and any older launcher. Copy the EXE and every included `Larp.Home.*.ps1` script into the **Larp root**, next to the `bin` folder. Keep the existing `bin/launch.ps1` in place, then open the launcher EXE.
+4. Select `game_scarlett_master.exe` in your local game directory. Once Home shows that the setup is ready, choose a preset or save your own graphics settings and click **Launch game**. Check **Logs and folders** for first-run pipeline compilation and loading progress.
 
 ## Common tasks
 
@@ -63,7 +80,7 @@ Open **Logs and folders** for the latest startup and crash logs. Native FPS and 
 | Problem | What to check |
 | --- | --- |
 | The download contains source files only | Open the release and select the `win-x64.zip` file under **Assets**. |
-| The launcher opens, but the game fails to start | Check that the EXE and both scripts are in the Larp root, that `bin/launch.ps1` is in place, and that you selected the correct game directory. Then read the startup log. |
+| The launcher opens, but the game fails to start | Check that the EXE and the included scripts are in the Larp root. Check `bin/launch.ps1` and the game directory, then read the startup log. |
 | The imported progress is missing | Select the imported save in **Save management** and click **Use selected save** before launching. |
 | The controller icons are wrong | Wake the controller before launch, or select the Xbox or PlayStation prompt style manually. |
 | Official versions fail to load | Check access to [official LarpCity releases](https://github.com/larpcity/larp/releases). A failed check leaves the installed runtime in place. |
@@ -71,6 +88,6 @@ Open **Logs and folders** for the latest startup and crash logs. Native FPS and 
 
 ## Verification, source, and support
 
-- Run `Get-FileHash ./larp-launcher-zh-v2.0-win-x64.zip -Algorithm SHA256` in PowerShell and compare the result with `SHA256SUMS.txt` from the release.
-- See the [launcher source and build guide](launcher-zh/), [changelog](launcher-zh/CHANGELOG.md), and [license](LICENSE). A [screenshot from v0.1.0](https://github.com/Carrylin104/larp-launcher/releases/download/v0.1.0/launcher-version-management.png) shows an earlier interface.
+- Open PowerShell in the download folder and run `Get-FileHash ./larp-launcher-zh-v0.25.0-win-x64.zip -Algorithm SHA256`. Use the matching ZIP filename for the preview, then compare with `SHA256SUMS.txt` from that release.
+- See the [launcher source and build guide](launcher-zh/), [changelog](launcher-zh/CHANGELOG.md), and [license](LICENSE).
 - Open an [issue](https://github.com/Carrylin104/larp-launcher/issues) with your launcher version, Larp version, Windows version, GPU, reproduction steps, and relevant log excerpts. Remove personal paths, usernames, and private details. Keep game files and saves local.

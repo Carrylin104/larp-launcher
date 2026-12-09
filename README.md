@@ -4,9 +4,27 @@
 
 这是 Carrylin104 制作的 Windows x64 社区启动器，面向已经在 Windows 上使用 Larp 的玩家。它把启动游戏、调整画面、查看运行库版本、切换存档和排查闪退放进同一个中文界面。
 
-[下载 Windows x64 免安装包](https://github.com/Carrylin104/larp-launcher/releases/download/v2.0/larp-launcher-zh-v2.0-win-x64.zip) · [发行说明与 SHA-256 校验文件](https://github.com/Carrylin104/larp-launcher/releases/tag/v2.0) · [详细指南与源码](launcher-zh/)
+## 下载
 
-> 启动器可单独打开，不用编译。启动游戏另需配置好 Larp 运行库，并准备自己的本地游戏文件；免安装包不包含游戏、运行库、存档或个人配置。
+| 版本 | 适合的环境 | 下载 |
+| --- | --- | --- |
+| **v0.25.0 稳定版** | 已配置兼容的 Windows 版 Larp，使用快捷安装向导 | [Windows x64 ZIP](https://github.com/Carrylin104/larp-launcher/releases/download/v0.25.0/larp-launcher-zh-v0.25.0-win-x64.zip) · [源码](https://github.com/Carrylin104/larp-launcher/releases/download/v0.25.0/v0.25.0-source.zip) · [发行说明与校验](https://github.com/Carrylin104/larp-launcher/releases/tag/v0.25.0) |
+| **v0.25.0-rc.4 预览版** | 使用官方 Larp v1.3.0 Windows NVIDIA 运行库，需要插件市场 | [Windows x64 ZIP](https://github.com/Carrylin104/larp-launcher/releases/download/v0.25.0-rc.4/Larp-0.25.0-rc.4-for-1.3.0-win-x64.zip) · [源码](https://github.com/Carrylin104/larp-launcher/releases/download/v0.25.0-rc.4/Larp-0.25.0-rc.4-for-1.3.0-source.zip) · [发行说明与校验](https://github.com/Carrylin104/larp-launcher/releases/tag/v0.25.0-rc.4) |
+
+> 启动游戏前，请配置好 Larp 运行库，并准备自己的本地游戏文件。免安装包内含启动器和配套脚本。
+
+## 新版功能
+
+- **快捷安装**。稳定版可自动搜索已配置的 Larp 目录、复制启动器和配套脚本，也可以创建桌面快捷方式。
+- **运行库回退**。通过启动器安装受支持的运行库时，会保留可切回的上一版。预览版把回退入口放到了首页。
+- **GitHub 插件市场**。预览版支持从公开发行页导入 Windows x64 的 DLL、ASI 或 ZIP，安装前可查看文件和 SHA-256，再决定是否启用。
+- **首页整理**。预览版可在 Series X 和 Series S 之间切换，按需展开启动设置、自定义预设和硬件信息。
+
+## 界面截图
+
+![Larp 启动器 v0.25.0-rc.4 中文首页，显示启动、运行库回退和画面预设](docs/images/launcher-rc4-home-zh.png)
+
+_v0.25.0-rc.4 预览版首页_
 
 ## 能做什么
 
@@ -19,16 +37,12 @@
 | 日志与目录 | 检查启动日志和崩溃记录；运行库提供兼容的性能日志时，可查看原生 FPS、帧间隔和 P99 帧时间。 |
 | 个性化 | 切换简体中文或 English、切换主题、设置背景图和面板透明度。 |
 
-## 下载和第一次启动
+## 安装和第一次启动
 
-**先打开看看：** 在 [Release](https://github.com/Carrylin104/larp-launcher/releases/tag/v2.0) 的 Assets 里下载 `larp-launcher-zh-v2.0-win-x64.zip`，不要误下 GitHub 自动生成的 `Source code`。在安装了 .NET Framework 4.8 的 Windows x64 上，完整解压 ZIP，再双击 `Larp 启动器.exe`。保留同目录下两份 `Larp.Home.v017.*.ps1`。
-
-**要启动游戏：**
-
-1. 按 [Larp 上游设置指南](https://github.com/larpcity/larp/blob/main/docs/setup-and-quickstart.md) 配置运行库，并准备本地游戏目录。
-2. 关闭游戏和旧启动器。把新版 EXE 和两份适配脚本复制到已配置的 **Larp 根目录**，和 `bin` 文件夹同级。保留原有的 `bin/launch.ps1`。如果覆盖旧版启动器，建议先备份旧 EXE。
-3. 打开启动器，点「选择游戏目录」，按界面提示选择游戏目录里的 `game_scarlett_master.exe`。Larp 根目录和游戏目录不是同一个概念：前者放启动器和运行库，后者放游戏文件。
-4. 在首页选一个预设，或在「画面设置」手动调整并保存，再点「启动游戏」。首次加载比较久时，先到「日志与目录」看运行库是否仍在编译或加载。
+1. 确认使用安装了 .NET Framework 4.8 的 Windows x64。按 [Larp 设置指南](https://github.com/larpcity/larp/blob/main/docs/setup-and-quickstart.md) 配置运行库，并准备本地游戏目录。预览版使用 [Larp v1.3.0 Windows NVIDIA FULL](https://github.com/larpcity/larp/releases/tag/v1.3.0)。
+2. 从下载表选对应的 **Windows x64 ZIP** 并完整解压。使用稳定版时，打开 `Larp 启动器.exe`，按「快捷安装到游戏目录」向导选择已配置的目录。
+3. 使用预览版或手动安装时，先退出游戏和旧启动器，再把 EXE 和包内所有 `Larp.Home.*.ps1` 复制到 **Larp 根目录**，与 `bin` 同级，并保留原有的 `bin/launch.ps1`。打开对应的启动器 EXE。
+4. 在启动器里选择本地游戏目录中的 `game_scarlett_master.exe`。首页显示可以启动后，可选预设或保存自定义画质，然后点「启动游戏」。首次加载时，可在「日志与目录」查看管线编译和启动进度。
 
 ## 常用功能怎么用
 
@@ -67,7 +81,7 @@
 | 遇到的问题 | 先检查什么 |
 | --- | --- |
 | 下载后只有源码，没有 EXE | 回到发行页的 Assets，下载名字含 `win-x64.zip` 的包。 |
-| 启动器能打开，游戏打不开 | 确认 EXE 和两份 `.ps1` 都在 Larp 根目录，`bin/launch.ps1` 仍在原处，游戏路径选对了；再看启动日志。 |
+| 启动器能打开，游戏打不开 | 确认 EXE 和下载包里的适配脚本都在 Larp 根目录，检查 `bin/launch.ps1` 和游戏目录，再看启动日志。 |
 | 找不到刚导入的进度 | 导入后还需退出游戏并点「使用选中存档」。 |
 | 手柄图标不对 | 启动游戏前唤醒手柄，或手动选择 Xbox／PlayStation 按键提示。 |
 | 官方版本查不到 | 确认能访问 [LarpCity 官方 Releases](https://github.com/larpcity/larp/releases)；也可先用网页查看。查询失败不会修改已装版本。 |
@@ -75,6 +89,6 @@
 
 ## 校验、源码和反馈
 
-- **校验下载：** 在 PowerShell 运行 `Get-FileHash .\larp-launcher-zh-v2.0-win-x64.zip -Algorithm SHA256`，与发行页的 `SHA256SUMS.txt` 比对。
-- **源码与构建：** 见 [`launcher-zh/`](launcher-zh/)、[更新日志](launcher-zh/CHANGELOG.md) 和 [许可证](LICENSE)。旧版界面可参考 [v0.1.0 截图](https://github.com/Carrylin104/larp-launcher/releases/download/v0.1.0/launcher-version-management.png)。
+- **校验下载**。在下载目录打开 PowerShell，例如运行 `Get-FileHash ./larp-launcher-zh-v0.25.0-win-x64.zip -Algorithm SHA256`。预览版使用对应的 ZIP 文件名，再与该版本的 `SHA256SUMS.txt` 比对。
+- **源码与构建**。参阅 [启动器源码](launcher-zh/)、[更新日志](launcher-zh/CHANGELOG.md) 和 [许可证](LICENSE)。
 - **问题反馈：** 到 [Issues](https://github.com/Carrylin104/larp-launcher/issues) 留下启动器版本、Larp 运行库版本、Windows 版本、显卡、复现步骤和相关日志片段。请先遮住个人路径、用户名和其他私密信息，不要上传游戏文件或存档。

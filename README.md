@@ -8,17 +8,18 @@
 
 | 版本 | 适合的环境 | 下载 |
 | --- | --- | --- |
+| **v0.26.0 最新版** | 官方 Larp v1.3.0 Windows NVIDIA，支持自动调整显存预算 | [Windows x64 ZIP](https://github.com/Carrylin104/larp-launcher/releases/download/v0.26.0/Larp-0.26.0-for-1.3.0-win-x64.zip) · [源码](https://github.com/Carrylin104/larp-launcher/releases/download/v0.26.0/Larp-0.26.0-for-1.3.0-source.zip) · [发行说明与校验](https://github.com/Carrylin104/larp-launcher/releases/tag/v0.26.0) |
 | **v0.25.0 稳定版** | 已配置兼容的 Windows 版 Larp，使用快捷安装向导 | [Windows x64 ZIP](https://github.com/Carrylin104/larp-launcher/releases/download/v0.25.0/larp-launcher-zh-v0.25.0-win-x64.zip) · [源码](https://github.com/Carrylin104/larp-launcher/releases/download/v0.25.0/v0.25.0-source.zip) · [发行说明与校验](https://github.com/Carrylin104/larp-launcher/releases/tag/v0.25.0) |
-| **v0.25.0-rc.4 预览版** | 使用官方 Larp v1.3.0 Windows NVIDIA 运行库，需要插件市场 | [Windows x64 ZIP](https://github.com/Carrylin104/larp-launcher/releases/download/v0.25.0-rc.4/Larp-0.25.0-rc.4-for-1.3.0-win-x64.zip) · [源码](https://github.com/Carrylin104/larp-launcher/releases/download/v0.25.0-rc.4/Larp-0.25.0-rc.4-for-1.3.0-source.zip) · [发行说明与校验](https://github.com/Carrylin104/larp-launcher/releases/tag/v0.25.0-rc.4) |
 
 > 启动游戏前，请配置好 Larp 运行库，并准备自己的本地游戏文件。免安装包内含启动器和配套脚本。
 
 ## 新版功能
 
+- **自动调整显存预算**。v0.26.0 在「画面设置」加入开关，默认关闭。启用后，检测到显存持续吃紧且原生帧时间过高时，启动器会自动为下一次启动应用一次预算。关闭开关会取消待应用预算。分辨率、画质和帧生成倍数仍可手动调整。
 - **快捷安装**。稳定版可自动搜索已配置的 Larp 目录、复制启动器和配套脚本，也可以创建桌面快捷方式。
-- **运行库回退**。通过启动器安装受支持的运行库时，会保留可切回的上一版。预览版把回退入口放到了首页。
-- **GitHub 插件市场**。预览版支持从公开发行页导入 Windows x64 的 DLL、ASI 或 ZIP，安装前可查看文件和 SHA-256，再决定是否启用。
-- **首页整理**。预览版可在 Series X 和 Series S 之间切换，按需展开启动设置、自定义预设和硬件信息。
+- **运行库回退**。通过启动器安装受支持的运行库时，会保留可切回的上一版。v0.26.0 可在首页回退。
+- **GitHub 插件市场**。v0.26.0 支持从公开发行页导入 Windows x64 的 DLL、ASI 或 ZIP。安装前可查看文件和 SHA-256，再决定是否启用。
+- **首页整理**。v0.26.0 可在 Series X 和 Series S 之间切换，按需展开启动设置、自定义预设和硬件信息。
 
 ## 界面截图
 
@@ -39,9 +40,9 @@ _v0.25.0-rc.4 预览版首页_
 
 ## 安装和第一次启动
 
-1. 确认使用安装了 .NET Framework 4.8 的 Windows x64。按 [Larp 设置指南](https://github.com/larpcity/larp/blob/main/docs/setup-and-quickstart.md) 配置运行库，并准备本地游戏目录。预览版使用 [Larp v1.3.0 Windows NVIDIA FULL](https://github.com/larpcity/larp/releases/tag/v1.3.0)。
-2. 从下载表选对应的 **Windows x64 ZIP** 并完整解压。使用稳定版时，打开 `Larp 启动器.exe`，按「快捷安装到游戏目录」向导选择已配置的目录。
-3. 使用预览版或手动安装时，先退出游戏和旧启动器，再把 EXE 和包内所有 `Larp.Home.*.ps1` 复制到 **Larp 根目录**，与 `bin` 同级，并保留原有的 `bin/launch.ps1`。打开对应的启动器 EXE。
+1. 确认使用安装了 .NET Framework 4.8 的 Windows x64。按 [Larp 设置指南](https://github.com/larpcity/larp/blob/main/docs/setup-and-quickstart.md) 配置运行库，并准备本地游戏目录。v0.26.0 的自动显存功能适配 [Larp v1.3.0 Windows NVIDIA FULL](https://github.com/larpcity/larp/releases/tag/v1.3.0)。
+2. 从下载表选对应的 **Windows x64 ZIP** 并完整解压。使用 v0.25.0 时，打开 `Larp 启动器.exe`，按快捷安装向导选择已配置的目录。
+3. 手动安装 v0.26.0 时，先退出游戏和旧启动器，再把 EXE 和包内所有 `Larp.Home.*.ps1` 复制到 **Larp 根目录**，与 `bin` 同级，并保留原有的 `bin/launch.ps1`。打开 `Larp-Launcher-0.26.0.exe`。
 4. 在启动器里选择本地游戏目录中的 `game_scarlett_master.exe`。首页显示可以启动后，可选预设或保存自定义画质，然后点「启动游戏」。首次加载时，可在「日志与目录」查看管线编译和启动进度。
 
 ## 常用功能怎么用
@@ -89,6 +90,6 @@ _v0.25.0-rc.4 预览版首页_
 
 ## 校验、源码和反馈
 
-- **校验下载**。在下载目录打开 PowerShell，例如运行 `Get-FileHash ./larp-launcher-zh-v0.25.0-win-x64.zip -Algorithm SHA256`。预览版使用对应的 ZIP 文件名，再与该版本的 `SHA256SUMS.txt` 比对。
+- **校验下载**。在下载目录打开 PowerShell，例如运行 `Get-FileHash ./Larp-0.26.0-for-1.3.0-win-x64.zip -Algorithm SHA256`，再与该版本的 `SHA256SUMS.txt` 比对。
 - **源码与构建**。参阅 [启动器源码](launcher-zh/)、[更新日志](launcher-zh/CHANGELOG.md) 和 [许可证](LICENSE)。
 - **问题反馈：** 到 [Issues](https://github.com/Carrylin104/larp-launcher/issues) 留下启动器版本、Larp 运行库版本、Windows 版本、显卡、复现步骤和相关日志片段。请先遮住个人路径、用户名和其他私密信息，不要上传游戏文件或存档。

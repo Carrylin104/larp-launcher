@@ -8,17 +8,18 @@ Carrylin104's Windows x64 community launcher brings game startup, graphics setti
 
 | Version | Which package to choose | Download |
 | --- | --- | --- |
+| **v0.26.0 latest** | Official Larp v1.3.0 for Windows NVIDIA, with automatic VRAM budget adjustment | [Windows x64 ZIP](https://github.com/Carrylin104/larp-launcher/releases/download/v0.26.0/Larp-0.26.0-for-1.3.0-win-x64.zip) · [Source](https://github.com/Carrylin104/larp-launcher/releases/download/v0.26.0/Larp-0.26.0-for-1.3.0-source.zip) · [Release notes and checksums](https://github.com/Carrylin104/larp-launcher/releases/tag/v0.26.0) |
 | **v0.25.0 stable** | An existing compatible Windows Larp setup, with a quick-install wizard | [Windows x64 ZIP](https://github.com/Carrylin104/larp-launcher/releases/download/v0.25.0/larp-launcher-zh-v0.25.0-win-x64.zip) · [Source](https://github.com/Carrylin104/larp-launcher/releases/download/v0.25.0/v0.25.0-source.zip) · [Release notes and checksums](https://github.com/Carrylin104/larp-launcher/releases/tag/v0.25.0) |
-| **v0.25.0-rc.4 preview** | Official Larp v1.3.0 for Windows NVIDIA, with the plugin marketplace | [Windows x64 ZIP](https://github.com/Carrylin104/larp-launcher/releases/download/v0.25.0-rc.4/Larp-0.25.0-rc.4-for-1.3.0-win-x64.zip) · [Source](https://github.com/Carrylin104/larp-launcher/releases/download/v0.25.0-rc.4/Larp-0.25.0-rc.4-for-1.3.0-source.zip) · [Release notes and checksums](https://github.com/Carrylin104/larp-launcher/releases/tag/v0.25.0-rc.4) |
 
 > To start the game, set up the Larp runtime and select your local game files. The portable ZIP contains the launcher and its adapter scripts.
 
 ## What's new
 
+- **Automatic VRAM budget adjustment**. v0.26.0 adds an opt-in toggle under **Graphics**. After sustained VRAM pressure and high native frame times, the launcher schedules a budget for the next launch only. Turning the toggle off clears any scheduled budget. You still control resolution, graphics quality, and the frame generation multiplier.
 - **Quick install**. The stable release can find an existing Larp setup, copy the launcher and its scripts, and create a desktop shortcut.
-- **Runtime rollback**. Updates installed through the launcher keep a copy of the previous runtime. The preview release adds a rollback button to Home.
-- **GitHub plugin marketplace**. In the preview release, import Windows x64 DLL, ASI, or ZIP assets from public releases. Review the files and SHA-256 before choosing whether to enable the plugin.
-- **Updated Home page**. In the preview release, switch between Series X and Series S and expand launch settings, personal presets, or hardware details as needed.
+- **Runtime rollback**. Updates installed through the launcher keep a copy of the previous runtime. v0.26.0 offers a rollback button on Home.
+- **GitHub plugin marketplace**. Import Windows x64 DLL, ASI, or ZIP assets from public releases in v0.26.0. Review the files and SHA-256 before choosing whether to enable the plugin.
+- **Updated Home page**. In v0.26.0, switch between Series X and Series S and expand launch settings, personal presets, or hardware details as needed.
 
 ## Screenshot
 
@@ -39,9 +40,9 @@ _Home page in the v0.25.0-rc.4 preview_
 
 ## Installation and first launch
 
-1. On Windows x64 with .NET Framework 4.8, configure the runtime using the [Larp setup guide](https://github.com/larpcity/larp/blob/main/docs/setup-and-quickstart.md) and prepare your local game directory. The preview uses the [Larp v1.3.0 Windows NVIDIA FULL package](https://github.com/larpcity/larp/releases/tag/v1.3.0).
-2. Select a **Windows x64 ZIP** from the table and extract it in full. For the stable release, open `Larp 启动器.exe` and select your existing Larp folder in the quick-install wizard.
-3. For the preview or a manual install, close the game and any older launcher. Copy the EXE and every included `Larp.Home.*.ps1` script into the **Larp root**, next to the `bin` folder. Keep the existing `bin/launch.ps1` in place, then open the launcher EXE.
+1. On Windows x64 with .NET Framework 4.8, configure the runtime using the [Larp setup guide](https://github.com/larpcity/larp/blob/main/docs/setup-and-quickstart.md) and prepare your local game directory. Automatic VRAM budgeting in v0.26.0 uses the [Larp v1.3.0 Windows NVIDIA FULL package](https://github.com/larpcity/larp/releases/tag/v1.3.0).
+2. Select a **Windows x64 ZIP** from the table and extract it in full. For v0.25.0, open `Larp 启动器.exe` and select your existing Larp folder in the quick-install wizard.
+3. To install v0.26.0 manually, close the game and any older launcher. Copy the EXE and every included `Larp.Home.*.ps1` script into the **Larp root**, next to the `bin` folder. Keep the existing `bin/launch.ps1` in place, then open `Larp-Launcher-0.26.0.exe`.
 4. Select `game_scarlett_master.exe` in your local game directory. Once Home shows that the setup is ready, choose a preset or save your own graphics settings and click **Launch game**. Check **Logs and folders** for first-run pipeline compilation and loading progress.
 
 ## Common tasks
@@ -88,6 +89,6 @@ Open **Logs and folders** for the latest startup and crash logs. Native FPS and 
 
 ## Verification, source, and support
 
-- Open PowerShell in the download folder and run `Get-FileHash ./larp-launcher-zh-v0.25.0-win-x64.zip -Algorithm SHA256`. Use the matching ZIP filename for the preview, then compare with `SHA256SUMS.txt` from that release.
+- Open PowerShell in the download folder and run `Get-FileHash ./Larp-0.26.0-for-1.3.0-win-x64.zip -Algorithm SHA256`, then compare with `SHA256SUMS.txt` from the release.
 - See the [launcher source and build guide](launcher-zh/), [changelog](launcher-zh/CHANGELOG.md), and [license](LICENSE).
 - Open an [issue](https://github.com/Carrylin104/larp-launcher/issues) with your launcher version, Larp version, Windows version, GPU, reproduction steps, and relevant log excerpts. Remove personal paths, usernames, and private details. Keep game files and saves local.

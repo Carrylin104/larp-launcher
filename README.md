@@ -1,5 +1,7 @@
 # Larp 启动器 · 简体中文 Windows Launcher
 
+<p align="center"><a href="./README.en.md">English</a> | <strong>中文</strong></p>
+
 这是 Carrylin104 制作的 Windows x64 社区启动器，面向已经在 Windows 上使用 Larp 的玩家。它把启动游戏、调整画面、查看运行库版本、切换存档和排查闪退放进同一个中文界面。
 
 [下载 Windows x64 免安装包](https://github.com/Carrylin104/larp-launcher/releases/download/v2.0/larp-launcher-zh-v2.0-win-x64.zip) · [发行说明与 SHA-256 校验文件](https://github.com/Carrylin104/larp-launcher/releases/tag/v2.0) · [详细指南与源码](launcher-zh/)

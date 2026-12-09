@@ -1,1 +1,2 @@
 launcher-zh/adapters/*.ps1 -text
+launcher-zh/bin/*.ps1 -text

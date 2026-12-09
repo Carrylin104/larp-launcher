@@ -14,6 +14,7 @@ namespace LarpLauncher
         private const int MaxBinaryBytes = 96 * 1024 * 1024;
         private const long MaxAssetBytes = 768L * 1024 * 1024;
         private const string Manifest = "manifest.txt";
+        private const string BackupIntegrity = "integrity.txt";
         private static readonly Regex ReservedName = new Regex(@"^(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         private static readonly Regex VersionTag = new Regex(
@@ -81,7 +82,15 @@ namespace LarpLauncher
                     var entry = candidates[0];
                     string runtimePath = EntryPath(entry);
                     var label = IdentifyVersion(fileName) ?? IdentifyVersion(runtimePath);
+                    bool stock130 = StableWindows.PackageMatchesPin(StableWindows.Tag130,"FULL",archiveHash,input.Length) ||
+                        StableWindows.PackageMatchesPin(StableWindows.Tag130,"UPDATE",archiveHash,input.Length);
                     var assets = FindAssets(zip, runtimePath);
+                    if(stock130){
+                        var script=zip.GetEntry(runtimePath.Substring(0,runtimePath.LastIndexOf('/')+1)+"launch.ps1");
+                        if(script==null)throw new IOException(EditorField.L("官方包缺少启动脚本。", "Official package is missing its launch script."));
+                        using(var stream=script.Open())if(!Is(Fingerprint(stream),StableWindows.Script130))throw new IOException(EditorField.L("官方启动脚本校验失败。", "Official launch script verification failed."));
+                        assets.Add("launch.ps1",script.FullName);
+                    }
                     using (var content = entry.Open())
                         return new RuntimeUpdate(ReadBinary(content, entry.Length), fileName, label, path, archiveHash, assets);
                 }
@@ -131,6 +140,17 @@ namespace LarpLauncher
                 var existing = Fingerprint(game.RuntimePath(false));
                 if (!Is(existing, expectedFingerprint))
                     throw new IOException(UiText.T("运行库版本刚发生变化。请再次选择更新包。"));
+                if(Is(SHA256,StableWindows.Exe130)){
+                    bool official=Is(archiveHash,StableWindows.Full130)||Is(archiveHash,StableWindows.Update130);
+                    if(!official && (!Is(existing,SHA256)||HasAssets))throw new IOException(EditorField.L("升级请选未经改动的官方 v1.3.0 Windows NVIDIA FULL ZIP，不要单独替换 EXE。", "Select the original official v1.3.0 Windows NVIDIA FULL ZIP rather than a loose or repacked executable."));
+                    if(Is(archiveHash,StableWindows.Update130) && (!StableWindows.HasSharedRuntime(game) || !Is(existing,StableWindows.Exe130)))
+                        throw new IOException(EditorField.L("此安装未核实为完整 v1.3.0 环境，请选择 FULL 包。", "Use FULL because this is not a verified complete v1.3.0 base."));
+                    var mode=game.DetectScript();
+                    if(official && File.Exists(game.ScriptPath) && mode!=ScriptKind.Stock124 && mode!=ScriptKind.Stock130)
+                        throw new IOException(EditorField.L("未覆盖自定义、混用或增强启动脚本，请解压官方 FULL 包到新目录，再放入启动器。", "Custom, mixed or enhanced scripts are not overwritten. Extract FULL into a new folder first."));
+                }else if(Is(existing,StableWindows.Exe130) || Is(Fingerprint(game.ScriptPath),StableWindows.Script130)){
+                    throw new IOException(EditorField.L("请使用还原备份或单独的旧版目录，不要混用 v1.3.0 的脚本和旧程序。", "Restore the backup or use a separate older install; do not mix v1.3.0 scripts with older binaries."));
+                }
                 if (Is(existing, SHA256) && !HasAssets) return false;
                 try
                 {
@@ -154,23 +174,53 @@ namespace LarpLauncher
             });
         }
 
-        public static bool Restore(GameFiles game)
+        public static string RollbackFingerprint(GameFiles game)
+        {
+            var backup = new FileInfo(game.RuntimeBackupPath);
+            if (!backup.Exists) return null;
+            if (backup.Length < 256 || backup.Length > MaxBinaryBytes) throw InvalidBackup();
+            RuntimeBundle.CheckTree(backup.FullName);
+            string hash = Fingerprint(backup.FullName);
+            var bundle = new RuntimeBundle(backup.DirectoryName);
+            ReadBackupManifest(bundle.Active(RuntimeBundle.BackupDirectory), hash);
+            return hash;
+        }
+
+        public static bool Restore(GameFiles game, string expectedActive = null, string expectedBackup = null)
         {
             return WithUpdateLock(game, delegate(RuntimeBundle bundle)
             {
                 var backup = game.RuntimeBackupPath;
                 if (!File.Exists(backup)) throw new IOException(UiText.T("还没有可恢复的运行库备份。"));
+                RuntimeBundle.CheckTree(backup);
                 byte[] saved;
                 using (var file = File.OpenRead(backup)) saved = ReadBinary(file, file.Length);
                 ReadRuntimeStrings(saved);
                 string existing = Fingerprint(game.RuntimePath(false));
+                string savedHash;
+                using (var sha = System.Security.Cryptography.SHA256.Create()) savedHash = Hex(sha.ComputeHash(saved));
+                if (expectedBackup != null && (!Is(existing, expectedActive) || !Is(savedHash, expectedBackup)))
+                    throw new IOException(EditorField.L("运行库或备份刚发生变化，请刷新版本后再试。",
+                        "The runtime or backup changed. Refresh the version information and try again."));
+
                 string backupRoot = bundle.Active(RuntimeBundle.BackupDirectory);
-                string[] changes = BackupAssets(backupRoot, Fingerprint(backup));
+                var assets = ReadBackupManifest(backupRoot, savedHash);
+                var changes = assets.Keys.ToArray();
                 try
                 {
                     bundle.Begin();
-                    foreach (string name in changes)
-                        RuntimeBundle.Copy(Path.Combine(backupRoot, name), bundle.Staged(name));
+                    foreach (var asset in assets)
+                    {
+                        string source = Path.Combine(backupRoot, asset.Key);
+                        string target = bundle.Staged(asset.Key);
+                        RuntimeBundle.Copy(source, target);
+                        if (asset.Value == null ? !RuntimeBundle.Exists(target) : AssetFingerprint(target) != asset.Value)
+                            throw InvalidBackup();
+                    }
+                    string script = assets.ContainsKey("launch.ps1") ? bundle.Staged("launch.ps1") : game.ScriptPath;
+                    if (!StableWindows.PairAllowed(StableWindows.Kind(Fingerprint(script)), savedHash))
+                        throw InvalidBackup();
+
                     StageBackup(bundle, existing, changes);
                     File.WriteAllBytes(bundle.Staged("larp.exe"), saved);
                     EnsureGameIdle(game);
@@ -289,23 +339,73 @@ namespace LarpLauncher
             if (previousHash == null) return;
             var root = bundle.Staged(RuntimeBundle.BackupDirectory);
             Directory.CreateDirectory(root);
+            var integrity = new List<string> { previousHash };
             foreach (string item in assets)
-                RuntimeBundle.Copy(bundle.Active(item), Path.Combine(root, item));
-            File.WriteAllLines(Path.Combine(root, Manifest), new[] { previousHash }.Concat(assets), new UTF8Encoding(false));
+            {
+                string target = Path.Combine(root, item);
+                RuntimeBundle.Copy(bundle.Active(item), target);
+                integrity.Add(item + "\t" + AssetFingerprint(target));
+            }
             RuntimeBundle.Copy(bundle.Active("larp.exe"), bundle.Staged("larp.previous.bak"));
+            if (!Is(Fingerprint(bundle.Staged("larp.previous.bak")), previousHash))
+                throw new IOException(UiText.T("运行库版本刚发生变化。请再次选择更新包。"));
+            File.WriteAllLines(Path.Combine(root, Manifest), new[] { previousHash }.Concat(assets), new UTF8Encoding(false));
+            File.WriteAllLines(Path.Combine(root, BackupIntegrity), integrity, new UTF8Encoding(false));
         }
 
-        private static string[] BackupAssets(string root, string hash)
+        private static Dictionary<string, string> ReadBackupManifest(string root, string hash)
         {
-            var manifest = Path.Combine(root, Manifest);
-            if (!File.Exists(manifest)) return new string[0];
-            var lines = File.ReadAllLines(manifest);
-            if (lines.Length == 0 || !Is(lines[0], hash)) return new string[0];
-            var names = lines.Skip(1).ToArray();
-            var allowed = RuntimeBundle.AssetDirectories.Concat(RuntimeBundle.AssetFiles);
+            var entries = new Dictionary<string, string>(StringComparer.Ordinal);
+            if (!RuntimeBundle.Exists(root)) return entries; // Older EXE-only backup.
+            RuntimeBundle.EnsureUnlinked(root);
+            string[] names = ReadBackupRecord(Path.Combine(root, Manifest), hash);
+            var allowed = RuntimeBundle.AssetDirectories.Concat(RuntimeBundle.AssetFiles).Concat(new[] { "launch.ps1" });
             if (names.Distinct(StringComparer.Ordinal).Count() != names.Length || names.Any(name => !allowed.Contains(name)))
-                throw new IOException(UiText.T("上一版的配套文件备份记录无效。"));
-            return names;
+                throw InvalidBackup();
+            string integrityPath = Path.Combine(root, BackupIntegrity);
+            if (!RuntimeBundle.Exists(integrityPath))
+                return names.ToDictionary(name => name, name => (string)null, StringComparer.Ordinal);
+
+            string[] integrity = ReadBackupRecord(integrityPath, hash);
+            if (integrity.Length != names.Length) throw InvalidBackup();
+            for (int index = 0; index < names.Length; index++)
+            {
+                string[] fields = integrity[index].Split('\t');
+                if (fields.Length != 2 || fields[0] != names[index] ||
+                    (fields[1] != "-" && !Regex.IsMatch(fields[1], @"\A[0-9A-F]{64}\z")))
+                    throw InvalidBackup();
+                entries.Add(fields[0], fields[1]);
+            }
+            return entries;
+        }
+
+        private static string[] ReadBackupRecord(string path, string hash)
+        {
+            var file = new FileInfo(path);
+            if (!file.Exists || file.Length > 4096) throw InvalidBackup();
+            RuntimeBundle.CheckTree(file.FullName);
+            string[] lines = File.ReadAllLines(file.FullName);
+            if (lines.Length == 0 || !Is(lines[0], hash)) throw InvalidBackup();
+            return lines.Skip(1).ToArray();
+        }
+
+        private static string AssetFingerprint(string path)
+        {
+            RuntimeBundle.CheckTree(path);
+            if (File.Exists(path)) return Fingerprint(path);
+            if (!Directory.Exists(path)) return "-";
+            var files = Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories).OrderBy(file => file, StringComparer.Ordinal);
+            var listing = new StringBuilder("directory\n");
+            foreach (string file in files)
+                listing.Append(file.Substring(path.Length + 1)).Append('\t').Append(Fingerprint(file)).Append('\n');
+            using (var sha = System.Security.Cryptography.SHA256.Create())
+                return Hex(sha.ComputeHash(Encoding.UTF8.GetBytes(listing.ToString())));
+        }
+
+        private static IOException InvalidBackup()
+        {
+            return new IOException(EditorField.L("上一版备份缺失、损坏或与启动脚本不匹配，无法安全回退。",
+                "The previous runtime backup is missing, damaged, or incompatible with the launch script."));
         }
 
         private static byte[] ReadBinary(Stream stream, long length)

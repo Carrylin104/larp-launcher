@@ -16,7 +16,7 @@ namespace LarpLauncher
         public static readonly string[] AssetFiles = { "SDL3.dll", "msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll" };
         private static readonly string[] Managed = AssetDirectories.Concat(AssetFiles).Concat(new[]
         {
-            "larp.exe", "larp.previous.bak", ".larp-releases.ini", BackupDirectory
+            "launch.ps1", "larp.exe", "larp.previous.bak", ".larp-releases.ini", BackupDirectory
         }).ToArray();
         private readonly string bin, work, incoming, displaced;
 
@@ -149,7 +149,7 @@ namespace LarpLauncher
             else File.Move(source, destination);
         }
 
-        private static void CheckTree(string path)
+        internal static void CheckTree(string path)
         {
             if (!Exists(path)) return;
             EnsureUnlinked(path);
@@ -158,7 +158,7 @@ namespace LarpLauncher
                     CheckTree(child);
         }
 
-        private static void EnsureUnlinked(string path)
+        internal static void EnsureUnlinked(string path)
         {
             if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
                 throw new IOException(UiText.T("更新目录含链接，无法安全替换 ") + Path.GetFileName(path) + "。");

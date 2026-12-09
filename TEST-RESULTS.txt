@@ -1,0 +1,98 @@
+v0.25.0-rc.4 isolated regression checks
+
+PASS 1 actual FULL digest and bytes
+PASS 2 actual legacy UPDATE digest and bytes
+PASS 3 pin checks reject swapped digest or size
+PASS 4 legacy v1.2.4 pair still recognized
+PASS 5 legacy pins retained
+PASS 6 legacy Classic flight unchanged
+PASS 7 pinned FULL imports the matching script
+PASS 8 synthetic upgrade atomically installs FULL from legacy stock
+PASS 9 official pair v1.3.0 / version detection
+PASS 10 upgrade left options/save/cache markers unchanged
+PASS 11 previous version identified immediately after upgrade
+PASS 12 stale confirmation cannot restore a different backup
+PASS 13 rollback respects runtime update lock
+PASS 14 corrupt backed-up script refused
+PASS 15 failed rollback leaves active and previous runtime intact
+PASS 16 missing manifest cannot silently restore only the executable
+PASS 17 full install added a tracked asset not in the older fixture
+PASS 18 rollback restored old script and binary and removed assets absent from that version
+PASS 19 the version left by rollback is available for switching back
+PASS 20 switching back restored new script, binary and assets
+PASS 21 no-op update retained previous version
+PASS 22 rollback and switch back left options/save/cache markers unchanged
+PASS 23 corrupt integrity record refused
+PASS 24 prepare complete legacy-style backup
+PASS 25 complete backups from the prior launcher remain restorable
+PASS 26 Home displays an enabled shortcut with the exact previous runtime
+PASS 27 one launch action is placed inside the home banner
+PASS 28 home initially shows Series X and Ultimate presets
+PASS 29 Series S switch reveals its presets while keeping Ultimate accessible
+PASS 30 launch settings, custom presets and hardware start collapsed
+PASS 31 Version Management offers the same rollback target
+PASS 32 the same launch action returns to the sidebar in Version Management
+PASS 33 online release sections start collapsed
+PASS 34 rollback UI disabled during an update
+PASS 35 returning home restores the launch button and open tool section
+PASS 36 Mod Center exposes Plugin Market
+PASS 37 stock ignores stale enhanced save_profile
+PASS 38 unknown options ignored during preflight
+PASS 39 duplicate/comment keys and upper budget parsed
+PASS 40 editor preserved unknown options and malformed lines
+PASS 41 missing rate resolves to 60 (not F10)
+PASS 42 invalid budget 0
+PASS 43 invalid budget 1048577
+PASS 44 invalid budget 9999999
+PASS 45 invalid budget -1
+PASS 46 invalid budget 1.5
+PASS 47 unsupported stock default frame rate
+PASS 48 stock FPS 30
+PASS 49 stock FPS 40
+PASS 50 stock FPS 60
+PASS 51 ordinary launch uses stock default (no forced console)
+PASS 52 named Series S and intro reach new adapter
+PASS 53 named Series X selects pinned adapter
+PASS 54 tuned home script fingerprint path
+PASS 55 stock cannot receive enhanced language switch
+PASS 56 changed adapter refused
+PASS 57 fresh Classic defaults without file writes
+PASS 58 exact old Classic displayed migrated; no eager write
+PASS 59 single edited binding keeps custom layout
+PASS 60 explicit custom never migrates
+PASS 61 legacy aliases edited in place; preserves unknown fields
+PASS 62 data lookup fallback
+PASS 63 1.3.0 render sample, frametime, GPU busy and VRAM
+PASS 64 warnings alone never yield FPS samples
+PASS 65 v1.3.0 exe + v1.2.4 script rejected
+PASS 66 v1.2.4 exe + v1.3.0 script rejected
+PASS 67 unknown executable + v1.3.0 script rejected
+PASS 68 market discovers release assets and filters unsupported downloads
+PASS 69 direct GitHub attachment selects the exact asset and tag
+PASS 70 GitHub latest download alias resolves the selected attachment
+PASS 71 repository with only a prerelease can use its public attachment
+PASS 72 market rejects an unrelated host
+PASS 73 market rejects credential-bearing links
+PASS 74 market does not mistake source archive links for release assets
+PASS 75 ZIP inspection previews only native plugins and retains nested companion paths
+PASS 76 market writes disabled plugins into the regular Mod Center library
+PASS 77 install keeps custom config and copies missing companions
+PASS 78 a duplicate prevents any plugin in the batch from being installed
+PASS 79 failed installation has no partial writes
+PASS 80 install and enable adds the plugin to the active folder
+PASS 81 unsafe ZIP entry is rejected before extraction
+PASS 82 ZIP symbolic links cannot be installed
+PASS 83 runtime bundles are kept out of the plugin installer
+PASS 84 Win32 binary is refused by the x64 plugin installer
+TOTAL=84 -- NO RUNTIME EXECUTED
+
+PASS CAPTURE ordinary inherited console
+PASS CAPTURE ordinary S with intro
+PASS CAPTURE home X explicit
+PASS CAPTURE home S explicit with intro
+PASS CAPTURE tuned home X without mods
+TOTAL CAPTURES=5; runtime never executed.
+
+Live release check: https://github.com/ACDevkit/Kerosene/releases/tag/v0.10.0-alpha
+The GitHub SHA-256 matched. The package installer copied two disabled plugins and 199 companion files into an isolated fixture.
+The fixture excluded the external loader. Game and plugin execution were outside the test scope.

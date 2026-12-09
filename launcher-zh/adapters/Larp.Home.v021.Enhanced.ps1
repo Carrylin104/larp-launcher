@@ -87,7 +87,6 @@ $args_ = @()
 if ($RuntimeLanguage) { $args_ += @('--lang', $RuntimeLanguage) }
 $args_ += @('run', "`"$title`"", '--execute')
 $args_ += @('--console', $(if ($SeriesS) { 'series-s' } else { 'series-x' }))
-if (-not $SeriesS -and $opt['stream_budget'] -eq 'default') { $opt['stream_budget'] = '3000' }
 if ($opt['stream_budget'] -ne 'default') { $args_ += @('--stream-budget', $opt['stream_budget']) }
 $args_ += '--'
 if (-not $Intro) { $args_ += '-skipToIIS' }

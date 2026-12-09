@@ -1,4 +1,5 @@
-﻿resolution	picture	输出分辨率	游戏窗口和画面的输出尺寸。内部渲染分辨率由渲染比例或超分辨率模式决定。	restart	5120x1440|3440x1440|3840x2160|2560x1440|1920x1080|1664x936|1280x720
+first_person	picture	第一人称视角	适用于 1.0.2.1 游戏。游戏内可通过 F10 修改。	live	off|on
+resolution	picture	输出分辨率	游戏窗口和画面的输出尺寸。内部渲染分辨率由渲染比例或超分辨率模式决定。	restart	5120x1440|3440x1440|3840x2160|2560x1440|1920x1080|1664x936|1280x720
 frame_rate	picture	帧率上限	游戏每秒尝试渲染的帧数，也决定游戏时钟的最小步长。	live	30|40|60
 upscaler	picture	超分辨率技术	可选 NVIDIA DLSS、AMD FSR 或 DittoSR，实际可用性取决于运行环境。关闭时走游戏渲染比例。	reset	off|dlss|fsr|dittosr
 upscaler_mode	picture	超分辨率模式	档位标注的是内部每边相对输出尺寸的比例，不是总像素比例。	reset	native|ultra quality|quality|balanced|performance|ultra performance

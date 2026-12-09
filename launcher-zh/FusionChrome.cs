@@ -259,7 +259,8 @@ namespace LarpLauncher
         {
             if (fusionStatus == null || launch == null) return;
             string label, color;
-            if (updating) { label = EditorField.L("正在处理运行库", "Runtime operation"); color = "AccentInk"; }
+            if (updating) { label = launcherUpdateInProgress ? EditorField.L("正在更新启动器", "Launcher update")
+                : EditorField.L("正在处理运行库", "Runtime operation"); color = "AccentInk"; }
             else if (busy)
             {
                 label = liveSession != null && liveSession.Remaining > 0
@@ -295,9 +296,10 @@ namespace LarpLauncher
             fusionPhase.ToolTip = fusionPhase.Text;
             fusionPhase.Visibility = fusionProgress.Visibility = updating && !String.IsNullOrEmpty(fusionPhase.Text)
                 ? Visibility.Visible : Visibility.Collapsed;
-            fusionProgress.IsIndeterminate = fusionProgress.IsVisible && AnimateUi &&
+            fusionProgress.IsIndeterminate = !launcherUpdateInProgress && fusionProgress.IsVisible && AnimateUi &&
                 (directoryTask ? directoryDownloadIndeterminate : !officialTask || installingOfficial);
-            fusionProgress.Value = Math.Min(1, Math.Max(0, directoryTask ? directoryDownloadFraction : downloadFraction));
+            fusionProgress.Value = Math.Min(1, Math.Max(0, launcherUpdateInProgress ? launcherUpdateFraction :
+                directoryTask ? directoryDownloadFraction : downloadFraction));
         }
 
         private void CaptureMonitor(string tail, SessionPerformance.Telemetry live)

@@ -17,8 +17,8 @@ using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Threading;
 
-[assembly: AssemblyFileVersion("0.27.0.2")]
-[assembly: AssemblyInformationalVersion("0.27.0-fusion.2+larp1.3.0")]
+[assembly: AssemblyFileVersion("0.27.0.3")]
+[assembly: AssemblyInformationalVersion("0.27.0-fusion.3+larp1.3.0")]
 
 namespace LarpLauncher
 {
@@ -31,6 +31,7 @@ namespace LarpLauncher
             AppContext.SetSwitch("Switch.System.IO.BlockLongPaths", false);
             try
             {
+                if (LauncherUpdater.RunHelper(Assembly.GetExecutingAssembly().Location, args)) return;
                 var app = new Application();
                 using (var theme = Assembly.GetExecutingAssembly().GetManifestResourceStream("Theme.xaml"))
                     app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Load(theme));
@@ -78,7 +79,7 @@ namespace LarpLauncher
         private TextBlock installedRuntime, runtimeDetails, rollbackNotice, updateDetails;
         private Button importUpdate, applyUpdate, restoreUpdate, homeRestoreUpdate;
         private string rollbackFingerprint, rollbackLabel, rollbackError;
-        private const string LauncherVersion = "v0.27.0-fusion.2";
+        private const string LauncherVersion = "v0.27.0-fusion.3";
         private const double DefaultWindowWidth = 1400;
         private int tab;
         private TextBlock optionCount;
@@ -513,6 +514,8 @@ namespace LarpLauncher
             installedRuntime = null;
             launcherReleaseDetails = null;
             launcherReleaseOpen = launcherReleaseRead = launcherReleaseRefresh = null;
+            launcherReleaseInstall = launcherReleaseRestore = null;
+            launcherReleaseProgress = null;
             homeRestoreUpdate = null;
             setupGuide = null;
             officialPicker = null;
@@ -1539,6 +1542,7 @@ namespace LarpLauncher
             UpdateChromeMetadata();
             RefreshSetupGuide();
             RefreshFusionStatus();
+            RefreshLauncherReleaseUi();
             if (tab == 1 && resetAdvanced != null) resetAdvanced.IsEnabled = GraphicsActionsReady;
         }
 

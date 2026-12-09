@@ -245,7 +245,7 @@ namespace LarpLauncher
                     else if (WindowState == WindowState.Minimized) { WindowState = WindowState.Normal; Activate(); }
                 }));
             };
-            trayIcon.BalloonTipClicked += delegate { Dispatcher.BeginInvoke(new Action(() => Try(OpenLauncherRelease))); };
+            trayIcon.BalloonTipClicked += delegate { Dispatcher.BeginInvoke(new Action(() => Try(ViewLauncherUpdate))); };
         }
 
         private void RestoreAfterGame()

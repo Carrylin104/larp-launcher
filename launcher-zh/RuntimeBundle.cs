@@ -19,11 +19,17 @@ namespace LarpLauncher
             "launch.ps1", "larp.exe", "larp.previous.bak", ".larp-releases.ini", BackupDirectory
         }).ToArray();
         private readonly string bin, work, incoming, displaced;
+        private readonly string[] managed;
 
-        public RuntimeBundle(string bin)
+        public RuntimeBundle(string bin) : this(bin, WorkDirectory, Managed)
+        {
+        }
+
+        internal RuntimeBundle(string bin, string workDirectory, string[] managed)
         {
             this.bin = bin;
-            work = Path.Combine(bin, WorkDirectory);
+            this.managed = managed;
+            work = Path.Combine(bin, workDirectory);
             incoming = Path.Combine(work, "incoming");
             displaced = Path.Combine(work, "displaced");
         }
@@ -71,7 +77,7 @@ namespace LarpLauncher
                 foreach (string line in File.ReadAllLines(planPath, Encoding.UTF8))
                 {
                     if (line.Length < 3 || (line[0] != '0' && line[0] != '1') || line[1] != ' ' ||
-                        !Managed.Contains(line.Substring(2), StringComparer.Ordinal) || !seen.Add(line.Substring(2)))
+                        !managed.Contains(line.Substring(2), StringComparer.Ordinal) || !seen.Add(line.Substring(2)))
                         throw new IOException(UiText.T("上一次更新的恢复记录无效。"));
                     plan.Add(new SwapEntry(line.Substring(2), line[0] == '1'));
                 }

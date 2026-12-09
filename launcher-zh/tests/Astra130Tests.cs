@@ -13,6 +13,65 @@ internal static class Astra130Tests{
  static void CopyPair(string zip,string dest){using(var input=File.OpenRead(zip))using(var z=new ZipArchive(input,ZipArchiveMode.Read)){Entry(z,"bin/larp.exe",Path.Combine(dest,"bin","larp.exe"));Entry(z,"bin/launch.ps1",Path.Combine(dest,"bin","launch.ps1"));}}
  static ControlBinding B(string key){return ControlBinding.All.Single(x=>x.Key==key);}
  static void Write(string p,string s){Directory.CreateDirectory(Path.GetDirectoryName(p));File.WriteAllText(p,s);}
+ static void CheckLauncherUpdate(string workspace)
+ {
+     string root = Path.Combine(workspace, "launcher-update-fixture");
+     string name = "Trial Launcher.exe";
+     string target = Path.Combine(root, name);
+     string addon = Path.Combine(root, "Larp.Home.v021.Stock.ps1");
+     string newAddon = Path.Combine(root, "Larp.Home.v130.Stock.ps1");
+     string options = Path.Combine(root, "options.ini");
+     Write(target, "old executable fixture");
+     Write(addon, "previous adapter");
+     Write(options, "graphics settings sentinel");
+     string assetName = "Larp-0.27.0-win-x64.zip";
+     string storage = Path.Combine(root, ".larp-launcher", "launcher-updates");
+     Directory.CreateDirectory(storage);
+     string archive = Path.Combine(storage, assetName);
+     string source = typeof(Astra130Tests).Assembly.Location;
+     using (var output = File.Create(archive))
+     using (var zip = new ZipArchive(output, ZipArchiveMode.Create))
+     {
+         using (var executable = File.OpenRead(source))
+         using (var entry = zip.CreateEntry("Larp-Launcher-0.27.0.exe").Open()) executable.CopyTo(entry);
+         using (var writer = new StreamWriter(zip.CreateEntry(Path.GetFileName(addon)).Open())) writer.Write("new adapter");
+         using (var writer = new StreamWriter(zip.CreateEntry(Path.GetFileName(newAddon)).Open())) writer.Write("new optional adapter");
+         using (var writer = new StreamWriter(zip.CreateEntry("README.txt").Open())) writer.Write("release notes");
+     }
+     string oldHash = RuntimeUpdate.Fingerprint(target);
+     string newHash = RuntimeUpdate.Fingerprint(source);
+     var release = LauncherReleaseCheck.ParseRelease(new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(new
+     {
+         tag_name = "v0.27.0",
+         assets = new[] { new { name = assetName, size = new FileInfo(archive).Length, digest = "sha256:" + RuntimeUpdate.Fingerprint(archive),
+             browser_download_url = LauncherReleaseCheck.Project + "/download/v0.27.0/" + assetName } }
+     }));
+     Check(release.Asset != null && release.Asset.Name == assetName, "GitHub update selects the matching checksummed Windows x64 package");
+     string token = LauncherUpdater.Prepare(root, target, "previous fixture", release, new Progress<long>(), System.Threading.CancellationToken.None);
+     byte[] originalZip = File.ReadAllBytes(archive);
+     File.AppendAllText(archive, "invalid checksum");
+     Reject(() => LauncherUpdater.Install(root, name, token), "modified download rejected at install time");
+     File.WriteAllBytes(archive, originalZip);
+     Check(RuntimeUpdate.Fingerprint(target) == oldHash && !LauncherUpdater.HasBackup(root), "corrupt download leaves launcher untouched");
+     using (var runningImage = new FileStream(target, FileMode.Open, FileAccess.Read, FileShare.Read))
+         Reject(() => LauncherUpdater.Install(root, name, token), "locked launcher causes a recoverable switch failure");
+     Check(RuntimeUpdate.Fingerprint(target) == oldHash && File.ReadAllText(addon) == "previous adapter" && !File.Exists(newAddon),
+         "a failed switch restores the files replaced before the executable");
+     LauncherUpdater.Install(root, name, token);
+     Check(RuntimeUpdate.Fingerprint(target) == newHash && LauncherUpdater.HasBackup(root) &&
+         File.ReadAllText(addon) == "new adapter" && File.Exists(newAddon) && !File.Exists(Path.Combine(root, "README.txt")),
+         "installation preserves the launcher filename, backs up the previous launcher and extracts only managed files");
+     string originalBackup = Path.Combine(root, ".larp-launcher-previous", name);
+     File.AppendAllText(originalBackup, "modified backup");
+     Reject(() => LauncherUpdater.Restore(root, name), "modified launcher backup refused");
+     File.WriteAllText(originalBackup, "old executable fixture");
+     LauncherUpdater.Restore(root, name);
+     Check(RuntimeUpdate.Fingerprint(target) == oldHash && File.ReadAllText(addon) == "previous adapter" && !File.Exists(newAddon),
+         "rollback restores the previous launcher, previous adapters, and absent files");
+     LauncherUpdater.Restore(root, name);
+     Check(RuntimeUpdate.Fingerprint(target) == newHash && File.ReadAllText(options) == "graphics settings sentinel",
+         "the backup can switch forward again without changing user configuration");
+ }
  static void CheckLauncherLayout(string root)
  {
      var app = new System.Windows.Application();
@@ -342,6 +401,7 @@ internal static class Astra130Tests{
   AppContext.SetSwitch("Switch.System.IO.BlockLongPaths",false);
   string box=Path.Combine(Path.GetFullPath(a[2]),"Fixture-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(box);
   Console.WriteLine("FIXTURE="+box);
+  CheckLauncherUpdate(box);
   var g=new GameFiles(box);string fake=Path.Combine(box,"dummy game"),ini=g.OptionsPath;Write(Path.Combine(fake,"game_scarlett_master.exe"),"NOT EXECUTABLE -- detection fixture only");
   Check(StableWindows.PackageMatchesPin("v1.3.0","FULL",RuntimeUpdate.Fingerprint(a[0]),new FileInfo(a[0]).Length),"actual FULL digest and bytes");
   Check(StableWindows.PackageMatchesPin("v1.2.4","UPDATE",RuntimeUpdate.Fingerprint(a[1]),new FileInfo(a[1]).Length),"actual legacy UPDATE digest and bytes");

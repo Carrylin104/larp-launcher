@@ -263,6 +263,15 @@ namespace LarpLauncher
                 asset.Sha256, asset.Url, asset.Size, false, false, 0), progress, cancellation);
         }
 
+        internal static DirectoryDownloadResult DownloadLauncherAsset(string directory, LauncherRelease release,
+            IProgress<long> progress, CancellationToken cancellation)
+        {
+            if (release.Asset == null) throw new IOException(EditorField.L("发布缺少可校验的 Windows x64 安装包。", "No verifiable Windows x64 launcher ZIP is available."));
+            var asset = release.Asset;
+            return DownloadItem(directory, new DirectoryDownloadItem(release.Tag, asset.Name, asset.Name,
+                asset.Sha256, asset.Url, asset.Size, false, false, 0), progress, cancellation);
+        }
+
         private static DirectoryDownloadResult DownloadItem(string directory, DirectoryDownloadItem item,
             IProgress<long> progress, CancellationToken cancellation)
         {

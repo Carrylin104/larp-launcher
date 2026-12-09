@@ -123,9 +123,13 @@ internal static class Astra130Tests{
          gameFolder.SetValue(window, root);
          typeof(LauncherWindow).GetField("launchedAt", instancePrivate).SetValue(window, new DateTimeOffset(telemetryAt.AddMinutes(-1)));
          var capture = typeof(LauncherWindow).GetMethod("UpdateLiveTelemetry", instancePrivate);
+         capture.Invoke(window, new object[] { FrameWindowLog(telemetryAt.AddSeconds(-45), 9800, 65, 268) });
+         var stage = (System.Windows.Controls.TextBlock)field("monitorStage");
+         Check(!stage.Text.Contains("268") && stage.Text.Contains("00:00"), "old pipeline counts are hidden while elapsed time remains visible");
          capture.Invoke(window, new object[] { FrameWindowLog(telemetryAt.AddSeconds(-18), 9800, 65, 268) });
          Check(status.Content.ToString().Contains("268") && ((System.Windows.Controls.TextBlock)field("monitorFps")).Text == "—",
              "pipeline status uses the real pending count and suppresses FPS during compilation");
+         Check(stage.Text.Contains("268") && stage.Text.Contains("00:00"), "activity shows a fresh pipeline count and elapsed time together");
          string pressureLog = FrameWindowLog(telemetryAt.AddSeconds(-16), 10700, 65) +
              FrameWindowLog(telemetryAt.AddSeconds(-11), 11200, 60) + FrameWindowLog(telemetryAt.AddSeconds(-6), 10800, 35);
          typeof(LauncherWindow).GetMethod("ObserveFrameProtection", instancePrivate).Invoke(window, new object[] { pressureLog });
@@ -192,20 +196,20 @@ internal static class Astra130Tests{
          Check(badge.Visibility == System.Windows.Visibility.Collapsed && installRelease.Visibility == System.Windows.Visibility.Collapsed &&
              !(bool)claimNotice.Invoke(window, new object[] { LauncherWindow.LauncherVersion }),
              "the installed version cannot notify or offer reinstallation");
-         applyReleaseWithAsset("v0.28.0");
-         Check(badge.Visibility == System.Windows.Visibility.Visible && badge.Content.ToString().Contains("v0.28.0") &&
+         applyReleaseWithAsset("v0.28.1");
+         Check(badge.Visibility == System.Windows.Visibility.Visible && badge.Content.ToString().Contains("v0.28.1") &&
              installRelease.Visibility == System.Windows.Visibility.Visible,
              "a newer stable release shows the notice and in-app install action");
-         Check((bool)claimNotice.Invoke(window, new object[] { "v0.28.0" }), "first release notice is recorded");
+         Check((bool)claimNotice.Invoke(window, new object[] { "v0.28.1" }), "first release notice is recorded");
          typeof(LauncherWindow).GetField("launcherNotifiedTag", instancePrivate).SetValue(window, null);
-         Check(!(bool)claimNotice.Invoke(window, new object[] { "v0.28.0" }), "recorded release does not notify twice across app sessions");
+         Check(!(bool)claimNotice.Invoke(window, new object[] { "v0.28.1" }), "recorded release does not notify twice across app sessions");
          saveReleasePreference.Invoke(window, new object[] { "launcher_release_notifications", "0" });
          Check(!(bool)claimNotice.Invoke(window, new object[] { "v0.29.0" }), "automatic release notice respects the opt-out");
          typeof(LauncherWindow).GetMethod("MarkLauncherReleaseRead", instancePrivate).Invoke(window, null);
-         applyReleaseWithAsset("v0.28.0");
-         Check(badge.Visibility == System.Windows.Visibility.Collapsed && releaseDetails.Text.Contains("v0.28.0") &&
+         applyReleaseWithAsset("v0.28.1");
+         Check(badge.Visibility == System.Windows.Visibility.Collapsed && releaseDetails.Text.Contains("v0.28.1") &&
              installRelease.Visibility == System.Windows.Visibility.Visible &&
-             new GameFiles(root).DesktopPreferences().GetEntry("launcher_read_release") == "v0.28.0",
+             new GameFiles(root).DesktopPreferences().GetEntry("launcher_read_release") == "v0.28.1",
              "reading an update clears the badge and preserves the install action");
          Check(LauncherReleaseCheck.ReleasePage("v0.26.0") == LauncherReleaseCheck.Project + "/tag/v0.26.0",
              "release action uses the pinned GitHub repository");
@@ -227,6 +231,58 @@ internal static class Astra130Tests{
          var modCard = (System.Windows.Controls.StackPanel)((System.Windows.Controls.Border)modPage.Children[0]).Child;
          var market = (System.Windows.Controls.Button)((System.Windows.Controls.DockPanel)modCard.Children[0]).Children[0];
          Check(market.IsEnabled && market.Content.ToString()=="插件市场","Mod Center exposes Plugin Market");
+
+         var windowType = typeof(LauncherWindow);
+         Action<string, object> set = (name, value) => windowType.GetField(name, instancePrivate).SetValue(window, value);
+         Action refresh = () => windowType.GetMethod("UpdateControls", instancePrivate).Invoke(window, null);
+         set("gameDirectory", "");
+         refresh();
+         Check(gameLaunch.IsEnabled && gameLaunch.Content.ToString() == "选择游戏目录", "empty setup offers folder selection");
+         set("gameDirectory", Path.Combine(root, "dummy game"));
+         set("detectedScript", ScriptKind.Missing);
+         refresh();
+         Check(gameLaunch.IsEnabled && gameLaunch.Content.ToString() == "下载并安装 Larp", "missing runtime offers the verified install flow");
+         set("detectedScript", game.DetectScript());
+         refresh();
+         Check(gameLaunch.IsEnabled && gameLaunch.Content.ToString() == "启动游戏", "ready setup offers normal start");
+         try { game.CheckBeforeLaunch("", false); throw new Exception("Missing folder accepted"); }
+         catch (LaunchCheckError error)
+         {
+             Check(error.Remedy == LaunchRemedy.GameFolder, "preflight assigns the missing-folder action");
+             windowType.GetMethod("SetLaunchIssue", instancePrivate).Invoke(window, new object[] { error });
+         }
+         windowType.GetMethod("ShowLaunchActivity", instancePrivate).Invoke(window, null);
+         Check(((System.Windows.Controls.Button)field("monitorFix")).Content.ToString() == "重新选择游戏目录",
+             "missing-folder action is beside the startup report");
+         set("launchFailure", "fixture exit");
+         Write(Path.Combine(root,"mods","fixture.asi"), "inert fixture");
+         windowType.GetMethod("ClassifySessionFailure", instancePrivate).Invoke(window, null);
+         Check((LaunchRemedy)field("launchRemedy") == LaunchRemedy.Clean, "a crash with active mods offers the clean comparison");
+         set("sessionWasClean", true);
+         windowType.GetMethod("ClassifySessionFailure", instancePrivate).Invoke(window, null);
+         Check((LaunchRemedy)field("launchRemedy") == LaunchRemedy.None, "a clean-session failure does not offer the identical retry");
+         Check(LauncherWindow.ReportsMissingGameDirectory("no game-dir.txt: run configure.cmd first"),
+             "PowerShell missing game-dir message mapped");
+
+         var oldGraphics = GameFiles.ReadText(game.SettingsPath);
+         Write(game.SettingsPath, "gamma=15\nfirst_person=off\nreflex=off\n");
+         var snapshot = game.ReadGraphics();
+         set("baseline", snapshot);
+         set("graphicsAtLaunch", snapshot);
+         var drafts = (Dictionary<string,string>)field("pending");
+         drafts["gamma"] = "19";
+         drafts["first_person"] = "on";
+         drafts["reflex"] = "boost";
+         Write(game.SettingsPath, "gamma=17\nfirst_person=on\nreflex=off\n");
+         windowType.GetMethod("SyncGraphicsAfterGame", instancePrivate).Invoke(window, null);
+         var changes = (List<SyncedGraphicsOption>)field("syncedGraphics");
+         var conflicts = (HashSet<string>)field("graphicsConflicts");
+         Check(changes.Count == 2 && ((IniDocument)field("baseline")).Get("gamma") == "17" && conflicts.SetEquals(new[] { "gamma" }),
+             "game exit reloads two known options and detects only the conflicting draft");
+         Check(drafts.Count == 2 && drafts["gamma"] == "19" && drafts["reflex"] == "boost" &&
+             File.ReadAllText(game.SettingsPath).Contains("gamma=17"), "exit sync retains unrelated and conflicting drafts, removes a converged draft and leaves disk untouched");
+         drafts.Clear();
+         Write(game.SettingsPath, oldGraphics);
      }
      finally { window.Close(); }
  }
@@ -430,6 +486,10 @@ internal static class Astra130Tests{
   var old=g.LoadControlsEdit(false);Check(old.PresetValue(B("flight_pitch_down"),"classic")=="W, NUM8","legacy Classic flight unchanged");
   Write(ini,"# sentinel\nframe_rate = 40\nunrecognized = untouched\nsave_profile = stale\n");Write(Path.Combine(box,"data","7952987A","saves","fixture.keep"),"not a real save");Write(Path.Combine(box,"cache","fixture.keep"),"not a real cache");
   var upd=RuntimeUpdate.Read(a[0]);Check(upd.Version==StableWindows.Tag130 && upd.AssetsDescription.Contains("launch.ps1"),"pinned FULL imports the matching script");
+  var firstInstall = new GameFiles(Path.Combine(box, "first-install"));
+  Check(upd.Install(firstInstall, null) && firstInstall.DetectScript() == ScriptKind.Stock130 &&
+      firstInstall.CheckBeforeLaunch(firstInstall.SetGameDirectory(fake), false).Contains("60 FPS"),
+      "clean setup installs the verified FULL runtime and then passes preflight");
   Check(upd.Install(g,StableWindows.CurrentExe),"synthetic upgrade atomically installs FULL from legacy stock");
   Check(g.DetectScript()==ScriptKind.Stock130 && StableWindows.Verified(RuntimeUpdate.Fingerprint(g.RuntimePath(false)))=="v1.3.0","official pair v1.3.0 / version detection");
   Check(File.ReadAllText(ini).Contains("unrecognized = untouched")&&File.ReadAllText(Path.Combine(box,"data","7952987A","saves","fixture.keep")).StartsWith("not a real")&&File.ReadAllText(Path.Combine(box,"cache","fixture.keep")).StartsWith("not a real"),"upgrade left options/save/cache markers unchanged");

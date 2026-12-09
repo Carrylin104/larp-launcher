@@ -149,6 +149,7 @@ namespace LarpLauncher
             var panel = new StackPanel();
             monitorCaption = HomeText("", 17, "Text", true);
             panel.Children.Add(monitorCaption);
+            AddLaunchActivity(panel);
             trend = new FrameTrend { Height = 76, Margin = new Thickness(0, 10, 0, 5), IsHitTestVisible = false };
             panel.Children.Add(trend);
             trendCaption = Text("", 11, "Muted");
@@ -218,15 +219,10 @@ namespace LarpLauncher
 
         private void OpenFusionStatus()
         {
-            if (busy || updating || sessionEnded || !String.IsNullOrEmpty(launchFailure))
+            if (!String.IsNullOrEmpty(launchFailure)) { ShowLaunchActivity(); return; }
+            if (busy || updating || sessionEnded)
             {
-                if (busy || updating) { if (!monitorOpen) ToggleMonitor(); }
-                else
-                {
-                    if (!String.IsNullOrEmpty(launchFailure))
-                        MessageBox.Show(this, launchFailure, EditorField.L("启动详情", "Launch details"), MessageBoxButton.OK, MessageBoxImage.Warning);
-                    SelectTab(2);
-                }
+                ShowLaunchActivity();
                 return;
             }
             setupDismissed = false;
@@ -238,17 +234,22 @@ namespace LarpLauncher
         private void LaunchFromUi()
         {
             try { Launch(); }
+            catch (OperationCanceledException) { }
             catch (Exception e)
             {
-                launchFailure = e.Message;
-                RefreshFusionStatus();
-                throw;
+                SetLaunchIssue(e);
+                ShowLaunchActivity();
             }
         }
 
         private void StartFusionSession()
         {
             launchFailure = null;
+            launchRemedy = LaunchRemedy.None;
+            sessionExitCode = null;
+            sessionScriptErrors = null;
+            sessionReachedGameplay = false;
+            sessionClock = System.Diagnostics.Stopwatch.StartNew();
             sessionEnded = gameProcessSeen = false;
             liveSession = null;
             lastMonitorLog = "";
@@ -263,10 +264,7 @@ namespace LarpLauncher
                 : EditorField.L("正在处理运行库", "Runtime operation"); color = "AccentInk"; }
             else if (busy)
             {
-                label = liveSession != null && liveSession.Remaining > 0
-                    ? String.Format(EditorField.L("编译管线 · 剩余 {0:N0}", "Compiling · {0:N0} pending"), liveSession.Remaining)
-                    : trendSamples.Count > 0 ? EditorField.L("游戏运行中", "Game running")
-                    : gameProcessSeen ? EditorField.L("正在加载游戏", "Loading game") : EditorField.L("正在启动", "Starting");
+                label = LaunchStage();
                 color = "AccentInk";
             }
             else if (!String.IsNullOrEmpty(launchFailure)) { label = EditorField.L("查看启动详情", "Launch details"); color = "Error"; }
@@ -279,9 +277,10 @@ namespace LarpLauncher
             fusionStatus.Foreground = Brush(color);
             fusionDirectory.Text = gameReady ? gameDirectory : EditorField.L("尚未选择游戏目录", "Game folder not selected");
             fusionDirectory.ToolTip = fusionDirectory.Text;
-            string action = busy ? (liveSession != null && liveSession.Remaining > 0
-                ? EditorField.L("正在编译管线", "Compiling pipelines") : label) : UiText.T("启动游戏");
+            string action = busy ? (HasFreshPipelineQueue
+                ? EditorField.L("正在编译管线", "Compiling pipelines") : label) : PrimaryLaunchLabel();
             if (!Equals(launch.Content, action)) { launch.Content = action; if (IsLoaded) Reveal(launch, .73, 140); }
+            launch.IsEnabled = CanUseLaunchAction && (!checkingReleases || launchReady || !gameReady);
 
             RefreshFusionOperation();
             if (monitorOpen) RefreshMonitor();
@@ -311,6 +310,7 @@ namespace LarpLauncher
                 long cutoff = Math.Max(launchedAt.UtcTicks, now - TimeSpan.FromMinutes(1).Ticks);
                 foreach (var sample in SessionPerformance.ReadFrameWindows(tail))
                     if (sample.Playable && sample.Stamp >= cutoff && sample.Stamp <= now) trendSamples[sample.Stamp] = sample;
+                sessionReachedGameplay |= trendSamples.Count > 0;
                 foreach (var old in trendSamples.Keys.TakeWhile(stamp => stamp < cutoff).ToArray())
                     trendSamples.Remove(old);
             }
@@ -325,6 +325,7 @@ namespace LarpLauncher
         private void RefreshMonitor()
         {
             monitorCaption.Text = busy ? EditorField.L("当前运行", "Current session") : EditorField.L("最近一次运行", "Last session");
+            RefreshLaunchActivity();
             trend.Visibility = trendCaption.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
             trendCaption.Text = trendSamples.Count > 0
                 ? EditorField.L("最近 60 秒 · 原生帧率", "Last 60 seconds · Native FPS")

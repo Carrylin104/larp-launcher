@@ -315,6 +315,10 @@ namespace LarpLauncher {
    }
 
    private async void CheckOfficialReleases(){
+     await RefreshOfficialReleases();
+   }
+
+   private async Task RefreshOfficialReleases(){
      if(checkingReleases||updating)return;checkingReleases=checkedReleases=true;directoryFresh=false;directoryNotice=UiText.T("正在从 GitHub 官方读取全部分页…");var ct=new CancellationTokenSource();ct.CancelAfter(60000);directoryCheck=ct;UpdateDirectory();RefreshOfficialControls();
      try{
        var mock=fixtureMetadata;var snap=await Task.Run(()=>mock==null?InventoryCatalog.Fetch(ct.Token):InventoryCatalog.Load((k,p,t)=>{var arr=mock(k,p,t);return new InventoryPage(arr[0],arr.Length>1?arr[1]:null);},ct.Token));

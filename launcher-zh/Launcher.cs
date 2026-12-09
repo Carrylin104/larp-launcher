@@ -17,8 +17,8 @@ using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Threading;
 
-[assembly: AssemblyFileVersion("0.27.1.0")]
-[assembly: AssemblyInformationalVersion("0.27.1+larp1.3.0")]
+[assembly: AssemblyFileVersion("0.28.0.0")]
+[assembly: AssemblyInformationalVersion("0.28.0+larp1.3.0")]
 
 namespace LarpLauncher
 {
@@ -79,7 +79,7 @@ namespace LarpLauncher
         private TextBlock installedRuntime, runtimeDetails, rollbackNotice, updateDetails;
         private Button importUpdate, applyUpdate, restoreUpdate, homeRestoreUpdate;
         private string rollbackFingerprint, rollbackLabel, rollbackError;
-        internal const string LauncherVersion = "v0.27.1";
+        internal const string LauncherVersion = "v0.28.0";
         private const double DefaultWindowWidth = 1400;
         private int tab;
         private TextBlock optionCount;
@@ -363,7 +363,7 @@ namespace LarpLauncher
             stopGame.Margin = new Thickness(0, 0, 0, 7);
             bottom.Children.Add(stopGame);
 
-            launch = Button(UiText.T("启动游戏"), LaunchFromUi, "Primary");
+            launch = Button(UiText.T("启动游戏"), PrimaryLaunchAction, "Primary");
             launch.Height = 40;
             launch.FontSize = 13.5;
             sidebarLaunchHost = new StackPanel();
@@ -566,6 +566,7 @@ namespace LarpLauncher
             AddTool(tools, UiText.T("撤销上次画面保存"), UndoGraphicsAction);
             AddTool(tools, EditorField.L("显示、HDR 和 F9 浮窗", "Display, HDR and F9 overlay"), () => ShowRuntimeTuning(false));
             panel.Children.Add(tools);
+            AddGraphicsSyncSummary(panel);
             if (detectedScript == ScriptKind.Enhanced && !String.Equals(frameOverride, "default", StringComparison.OrdinalIgnoreCase))
             {
                 unlock = Button(UiText.T("取消启动器帧率覆盖（") + frameOverride + "）", ClearOverride);
@@ -590,6 +591,7 @@ namespace LarpLauncher
             grid.RowDefinitions.Add(Row(false));
             grid.RowDefinitions.Add(Row(true));
             var top = new StackPanel();
+            AddGraphicsSyncSummary(top);
             var head = new DockPanel { LastChildFill = true };
             optionCount = Text("", 12, "Muted", true);
             optionCount.VerticalAlignment = VerticalAlignment.Center;
@@ -1335,6 +1337,7 @@ namespace LarpLauncher
             gameDirectory = game.SetGameDirectory(Path.GetDirectoryName(dialog.FileName));
             lastSetupCheck = null;
             launchFailure = null;
+            launchRemedy = LaunchRemedy.None;
             UpdateControls();
             Say(UiText.T("游戏目录已保存。"), false);
         }
@@ -1344,6 +1347,7 @@ namespace LarpLauncher
             if ((pending.Count != 0 || HomeSessionDirty()) && MessageBox.Show(this, UiText.T("放弃未保存的设置并重新读取？"),
                 Title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
             pending.Clear();
+            graphicsConflicts.Clear();
             homeDraft = null;
             homeTier = -1;
             sessionPersonalPreset = null;
@@ -1374,10 +1378,11 @@ namespace LarpLauncher
                 return;
             }
             RequireIdle();
-            game.SaveGraphics(options, baseline, pending);
+            game.SaveGraphics(options, baseline, ResolveGraphicsConflicts());
             homeDraft = null;
             homeTier = -1;
             pending.Clear();
+            graphicsConflicts.Clear();
             baseline = game.ReadGraphics();
             UpdateControls();
             if (tab == 1 && rememberedScope == 3) FillAdvanced();
@@ -1423,12 +1428,17 @@ namespace LarpLauncher
             var startTime = DateTimeOffset.UtcNow;
             var protection = game.ReadFrameProtection();
             string protectionScope = protection.Automatic && protection.Next != null ? CurrentProtectionScope() : null;
+            var sessionGraphics = game.ReadGraphics();
+            var scriptErrors = new ScriptErrors();
             launchProcess = game.StartWithFrameProtection(protectionScope, startTime.UtcTicks, cardBudget =>
-                Process.Start(cardBudget.HasValue
+                StartObservedLaunch(cardBudget.HasValue
                     ? game.LaunchInfo(chinese, console.SelectedIndex == 1, intro.IsChecked == true, builtInLanguage,
-                        namedHome >= 0, cleanLaunch, cardBudget) : info));
+                        namedHome >= 0, cleanLaunch, cardBudget) : info, scriptErrors));
             currentPerformance = null;
             StartFusionSession();
+            sessionScriptErrors = scriptErrors;
+            sessionWasClean = cleanLaunch;
+            graphicsAtLaunch = sessionGraphics;
             performanceEpoch++;
             lastPerformanceWrite = default(DateTime);
             launchedAt = startTime;
@@ -1437,7 +1447,7 @@ namespace LarpLauncher
             cleanLaunch = false;
             busy = true;
             UpdateControls();
-            Say(UiText.T("Larp 正在启动。可在“日志与目录”查看加载进度。"), false);
+            Say(EditorField.L("Larp 正在启动。可在运行面板查看阶段和耗时。", "Larp is starting. Open Activity for the current stage and elapsed time."), false);
             MinimizeForGame(desktop.GetEntry("after_launch"));
         }
 
@@ -1453,10 +1463,9 @@ namespace LarpLauncher
                 bool gameRunning = game.IsGameRunning();
                 bool running = gameRunning || HasLaunchProcess();
                 gameProcessSeen = gameRunning;
-                int? exitCode = null;
                 if (launchProcess != null && launchProcess.HasExited)
                 {
-                    exitCode = launchProcess.ExitCode;
+                    sessionExitCode = launchProcess.ExitCode;
                     launchProcess.Dispose();
                     launchProcess = null;
                 }
@@ -1467,6 +1476,9 @@ namespace LarpLauncher
                     if (running && !busy && launchProcess == null)
                     {
                         StartFusionSession();
+                        launchedAt = DateTimeOffset.UtcNow;
+                        sessionWasClean = false;
+                        graphicsAtLaunch = baseline;
                         gameProcessSeen = gameRunning;
                     }
                     firstCheck = false;
@@ -1475,7 +1487,8 @@ namespace LarpLauncher
                     if (ended)
                     {
                         RestoreAfterGame();
-                        DescribeExit(exitCode);
+                        DescribeExit(sessionExitCode);
+                        Try(SyncGraphicsAfterGame);
                         if (tab == 2) MeasureCache();
                     }
                     if (ended || (initial && !running)) UpdateSessionPerformance(true);
@@ -1497,6 +1510,7 @@ namespace LarpLauncher
         private void DescribeExit(int? code)
         {
             sessionEnded = true;
+            if (sessionClock != null) sessionClock.Stop();
             liveSession = null;
             DateTimeOffset time;
             var reason = game.LatestCrash(out time);
@@ -1504,6 +1518,11 @@ namespace LarpLauncher
                 launchFailure = reason + UiText.T("。详情见“日志与目录”。");
             else if (code.HasValue && code.Value != 0)
                 launchFailure = UiText.T("Larp 异常退出（0x") + code.Value.ToString("X8", CultureInfo.InvariantCulture) + UiText.T("）。详情见“日志与目录”。");
+            if (launchFailure != null)
+            {
+                ClassifySessionFailure();
+                if (tab != AppearanceTab) ShowLaunchActivity();
+            }
             Say(launchFailure ?? UiText.T("游戏会话已结束，可在“日志与目录”查看记录。"), launchFailure != null);
         }
 
@@ -1514,8 +1533,7 @@ namespace LarpLauncher
             gameReady = GameFiles.ValidGame(gameDirectory);
             runtimeReady = File.Exists(game.ScriptPath) &&
                 (StableWindows.Stock(detectedScript) || detectedScript==ScriptKind.Enhanced) && File.Exists(game.RuntimePath(WantsChinese && !builtInLanguage));
-            bool ready = launchReady = validSave && gameReady && runtimeReady;
-            launch.IsEnabled = !updating && !backingUpSave && !busy && ready;
+            launchReady = validSave && gameReady && runtimeReady;
             browse.IsEnabled = !busy;
             save.IsEnabled = !busy && !updating && !saveBusy && !backingUpSave && (pending.Count > 0 || HomeSessionDirty());
             if (unlock != null) {unlock.IsEnabled = !busy && detectedScript==ScriptKind.Enhanced;if(StableWindows.Stock(detectedScript))unlock.ToolTip=UiText.T("标准脚本只接受 30、40 或 60，不可写入 default。");}
@@ -1556,6 +1574,7 @@ namespace LarpLauncher
         private void Try(Action action)
         {
             try { action(); }
+            catch (OperationCanceledException) { }
             catch (Exception e) { Say(e.Message, true); }
         }
 

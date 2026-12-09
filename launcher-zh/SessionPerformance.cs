@@ -155,7 +155,7 @@ namespace LarpLauncher
         internal sealed class Telemetry
         {
             internal int? Remaining, Gpu, Vram, Budget;
-            internal long QueueStarted;
+            internal long QueueStarted, QueueUpdated;
         }
 
         internal static IEnumerable<FrameWindow> ReadFrameWindows(string tail)
@@ -229,6 +229,7 @@ namespace LarpLauncher
                     {
                         rateStamp = time;
                         result.Remaining = remaining;
+                        result.QueueUpdated = time;
                         var gpu = GpuBusy.Match(line);
                         if (gpu.Success) result.Gpu = (int)Value(gpu, 1);
                     }

@@ -116,14 +116,21 @@ namespace LarpLauncher
 
         private async void DownloadOfficialRelease()
         {
-            if (updating || !DirectoryCurrent() || checkingReleases || officialPicker == null) return;
-            var selected = officialPicker.SelectedItem as OfficialRelease;
-            if (selected == null || StableWindows.Eq(selected.Tag,verifiedRuntimeTag)) return;
+            await InstallOfficialRelease(officialPicker == null ? null : officialPicker.SelectedItem as OfficialRelease, false);
+        }
+
+        private async Task InstallOfficialRelease(OfficialRelease selected, bool setup)
+        {
+            if (updating || !DirectoryCurrent() || checkingReleases || selected == null ||
+                (!setup && StableWindows.Eq(selected.Tag, verifiedRuntimeTag))) return;
             try { RequireIdle(); }
             catch (Exception e) { Say(e.Message, true); return; }
             string expected = installedFingerprint;
-            var package = selected.PackageFor(verifiedRuntimeTag,completeRuntimeBase);
-            if(MessageBox.Show(this,UiText.T("要从 larpcity/larp 下载 ")+selected.Tag+UiText.T(" 的")+(package==selected.Update?UiText.T("增量包"):UiText.T("完整包"))+UiText.T("并切换运行库吗？现有启动脚本、options.ini 和存档不会被包覆盖。"),UiText.T("确认切换运行库"),MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+            var package = setup ? selected.Full : selected.PackageFor(verifiedRuntimeTag,completeRuntimeBase);
+            string question = setup
+                ? String.Format(EditorField.L("安装 Larp {0} 官方完整包？下载后会校验 SHA-256，并安装运行库及配套文件。", "Install the official Larp {0} full package? The launcher verifies SHA-256 and installs the runtime and companion files."), selected.Tag.TrimStart('v'))
+                : UiText.T("要从 larpcity/larp 下载 ")+selected.Tag+UiText.T(" 的")+(package==selected.Update?UiText.T("增量包"):UiText.T("完整包"))+UiText.T("并切换运行库吗？现有启动脚本、options.ini 和存档不会被包覆盖。");
+            if(MessageBox.Show(this,question,UiText.T("确认切换运行库"),MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
             var token = new CancellationTokenSource();
             officialDownload = token;
             downloadFraction = 0;
@@ -153,6 +160,7 @@ namespace LarpLauncher
                 availableUpdate = null;
                 releaseMessage = changed ? RuntimeUpdatedStatus() :
                     selected.Tag + UiText.T(" 和配套文件已安装。");
+                if (setup) RunSetupPreflight();
             }
             catch (OperationCanceledException) { releaseMessage = UiText.T("下载已取消。"); }
             catch (Exception e)

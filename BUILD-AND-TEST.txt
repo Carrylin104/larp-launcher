@@ -1,7 +1,7 @@
 Windows x64 + .NET Framework v4 compiler and Windows PowerShell. In a fresh source folder:
 mkdir out
-.\launcher-zh\build.ps1 -OutputPath "$pwd\out\Larp-Launcher-0.27.1.exe"
+.\launcher-zh\build.ps1 -OutputPath "$pwd\out\Larp-Launcher-0.28.0.exe"
 .\launcher-zh\build.ps1 -RegressionTests -OutputPath "$pwd\out\Astra130Tests.exe"
 .\out\Astra130Tests.exe "<original v1.3.0 Windows FULL zip>" "<original v1.2.4 Windows UPDATE zip>" "$pwd\out"
-.\launcher-zh\tests\Capture-Launch.ps1 -CompiledLauncher "$pwd\out\Larp-Launcher-0.27.1.exe" -VerifiedOfficialZip "<original v1.3.0 Windows FULL zip>"
+.\launcher-zh\tests\Capture-Launch.ps1 -CompiledLauncher "$pwd\out\Larp-Launcher-0.28.0.exe" -VerifiedOfficialZip "<original v1.3.0 Windows FULL zip>"
 Tests create isolated fixtures inside the specified output folder. Keep the old project and its install untouched.

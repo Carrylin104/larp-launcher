@@ -73,6 +73,7 @@ namespace LarpLauncher
         public string CheckBeforeLaunch(string selectedFolder, bool needsSeparateChineseRuntime)
         {
             var issues = new List<string>();
+            var remedy = LaunchRemedy.None;
             if (!ValidGame(selectedFolder)) issues.Add(UiText.T("游戏目录无效。用“选择游戏目录”定位到含 ") + Title + UiText.T(" 的文件夹。"));
             if (!File.Exists(ScriptPath)) issues.Add(UiText.T("缺少 bin\\launch.ps1。请核对启动器所在目录与安装包。"));
             if (!File.Exists(RuntimePath(needsSeparateChineseRuntime)))
@@ -83,8 +84,13 @@ namespace LarpLauncher
             var opt = ReadLaunchOptions(issues,script,UsesStable124(needsSeparateChineseRuntime));
             if (issues.Count != 0)
             {
+                if (!ValidGame(selectedFolder)) remedy = LaunchRemedy.GameFolder;
+                else if (script == ScriptKind.Missing || script == ScriptKind.Unverified || !File.Exists(RuntimePath(false))) remedy = LaunchRemedy.Runtime;
+                else if (needsSeparateChineseRuntime && (StableWindows.Stock(script) || !File.Exists(RuntimePath(true)))) remedy = LaunchRemedy.Language;
+                else if (!SaveLibrary.IsId(opt["save_profile"]) || !Saves.Ready(opt["save_profile"])) remedy = LaunchRemedy.Save;
+                else remedy = LaunchRemedy.Options;
                 string rest = issues.Count > 6 ? UiText.T("\n另有 ") + (issues.Count - 6) + UiText.T(" 项；修复后可重新检查。") : "";
-                throw new IOException(String.Join("\n", issues.Take(6).Select(s => "• " + s)) + rest + UiText.T("\n启动器目录：") + Root);
+                throw new LaunchCheckError(remedy, String.Join("\n", issues.Take(6).Select(s => "• " + s)) + rest + UiText.T("\n启动器目录：") + Root);
             }
             string frame = opt["frame_rate"] == "default" ? UiText.T("由 F10 / 画面配置控制") : opt["frame_rate"] + " FPS";
             string budget = opt["stream_budget"] == "default" ? UiText.T("运行库默认") : opt["stream_budget"] + " MB";
@@ -221,20 +227,15 @@ namespace LarpLauncher
         {
             try
             {
-                string report = game.CheckBeforeLaunch(gameDirectory, WantsChinese && !builtInLanguage);
-                lastSetupCheck = true;
-                launchFailure = null;
-                RefreshSetupGuide();
-                RefreshFusionStatus();
+                string report = RunSetupPreflight();
+                if (report == null) { ShowLaunchActivity(); return; }
                 Say(UiText.T("启动前检查通过。没有启动游戏。"), false);
                 MessageBox.Show(this, report + UiText.T("\n\n此次检查没有启动游戏，也不代表实机运行已验证。"), UiText.T("启动前检查 · 通过"), MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception error)
             {
-                lastSetupCheck = false;
-                RefreshSetupGuide();
-                Say(UiText.T("启动前检查未通过，请按提示修复后重试。"), true);
-                MessageBox.Show(this, error.Message, UiText.T("启动前检查 · 需要处理"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                SetLaunchIssue(error);
+                ShowLaunchActivity();
             }
         }
         private void UndoGraphicsAction()

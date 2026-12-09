@@ -20,7 +20,7 @@ namespace LarpLauncher
             AddSetupStep(body, "1", EditorField.L("找到游戏目录", "Locate the game"), EditorField.L("选择目录", "Choose folder"),
                 PickGame, out setupGame, out setupGameAction);
             AddSetupStep(body, "2", EditorField.L("识别或导入运行库", "Detect or import the runtime"), EditorField.L("导入运行库", "Import runtime"),
-                delegate { SelectTab(VersionsTab); PickUpdate(); }, out setupRuntime, out setupRuntimeAction);
+                OpenRuntimeSetup, out setupRuntime, out setupRuntimeAction);
             AddSetupStep(body, "3", EditorField.L("完成启动预检", "Run the preflight check"), EditorField.L("开始预检", "Run preflight"),
                 CheckLaunchAction, out setupPreflight, out setupPrimary);
             var tools = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
@@ -57,7 +57,8 @@ namespace LarpLauncher
         private void RefreshSetupGuide()
         {
             if (setupGuide == null || tab != HomeTab) return;
-            setupGuide.Visibility = setupRequested || (!setupDismissed && !launchReady) ? Visibility.Visible : Visibility.Collapsed;
+            setupGuide.Visibility = setupRequested || (!setupDismissed && (!launchReady || lastSetupCheck == false))
+                ? Visibility.Visible : Visibility.Collapsed;
             setupGame.Text = gameReady ? gameDirectory : EditorField.L("定位到包含 GTA VI 主程序的文件夹", "Select the folder that contains the GTA VI executable");
             setupGame.ToolTip = setupGame.Text;
             setupRuntime.Text = runtimeReady
@@ -68,7 +69,9 @@ namespace LarpLauncher
                 : lastSetupCheck == false ? EditorField.L("上次预检有待处理项", "Last preflight found issues")
                 : EditorField.L("检查游戏、运行库、存档与启动选项", "Check the game, runtime, save and launch options");
             setupGameAction.IsEnabled = !busy && !updating;
-            setupRuntimeAction.IsEnabled = !busy && !updating;
+            setupRuntimeAction.Content = runtimeReady ? EditorField.L("版本管理", "Manage versions")
+                : EditorField.L("下载或导入 Larp", "Get Larp");
+            setupRuntimeAction.IsEnabled = !busy && !updating && !checkingReleases;
             setupPrimary.IsEnabled = !busy && !updating && gameReady && runtimeReady;
         }
     }

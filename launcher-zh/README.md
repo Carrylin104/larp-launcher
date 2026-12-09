@@ -10,6 +10,10 @@
 - 运行面板显示当前会话的原生 FPS、P99 与显存状态，并按窗口宽度停靠或展开。页面和面板动效遵循 Windows 动画设置。
 - 「版本管理 → GitHub 启动器更新」会提醒高于本机版本的正式发布。可在启动器内下载、校验并安装，更新前自动备份上一版，可从版本管理或同目录的 `Larp-Launcher-Restore.exe` 回退。
 
+### 品牌主题预览
+
+在「个性化 → 主题配色」预览 PlayStation、Ferrari 或 WIRED，点「保存外观」后回首页查看对应主卡。主题使用 Larp 的原创图库和 Windows 字体。设计参考见 awesome-design-md 的 [PlayStation](https://github.com/VoltAgent/awesome-design-md/blob/main/design-md/playstation/DESIGN.md)、[Ferrari](https://github.com/VoltAgent/awesome-design-md/blob/main/design-md/ferrari/DESIGN.md) 和 [WIRED](https://github.com/VoltAgent/awesome-design-md/blob/main/design-md/wired/DESIGN.md)。
+
 ## v0.26.0 的帧时间保护
 
 在「画面设置」勾选「自动调整显存预算」。显存持续吃紧且原生慢帧增加时，启动器会在下一次匹配的启动中传入一次预算。官方 Windows NVIDIA v1.3.0 在启动时读取预算。关闭开关会取消待应用预算，切换运行库或调整画质也会使待应用预算失效。运行库确认后，帧率历史会标记该场次。

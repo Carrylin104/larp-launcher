@@ -40,13 +40,24 @@ namespace LarpLauncher
             "232035 302C46 39344D 494260 514B67 877D9E 9A8FB3 F4F0FF CFC9E5 6649A3 DBBEFA 45365C E8C8FF FFFFFF B8E3C4 FFB8D4 392D5B B197D0 62439A 503481".Split(' '),
             "08090C 111319 171A23 1D212D 1E222D 2B3040 474E61 F2F4F8 858C9E 5E6AD2 A5B0FF 1B1F36 7C88EE FFFFFF 34D399 FB7185 131624 313966 5E6AD2 6E7BE6".Split(' '),
             "07080A 101114 17181C 1E2026 202227 2E3138 4B4F59 F4F5F7 858A94 EDEDEF F4F5F7 1D1F24 A1A7B5 090A0C 34D399 FB7185 141519 363942 EDEDEF FFFFFF".Split(' '),
-            "060708 101214 171A1E 1E2228 1E2326 2C3338 495359 F2F5F3 849188 76B900 9EE822 18260E 8AD600 071000 34D399 FB7185 121A10 2E4514 76B900 86D100".Split(' ')
+            "060708 101214 171A1E 1E2228 1E2326 2C3338 495359 F2F5F3 849188 76B900 9EE822 18260E 8AD600 071000 34D399 FB7185 121A10 2E4514 76B900 86D100".Split(' '),
+            "121314 181818 1F2024 282D36 2F3540 657188 8290A9 FFFFFF CCCCCC 0070D1 53B1FF 112F4C 9DCFFF FFFFFF 84DCBA FFB0BA 10243C 254B78 0070D1 0064B7".Split(' '),
+            "181818 222222 303030 393939 303030 797979 929292 FFFFFF B6B6B6 DA291C FFA8A1 432320 FF978F FFFFFF 95D8B1 FFB3C0 24191D 65312E DA291C B01E0A".Split(' '),
+            "F5F5F5 FFFFFF FFFFFF EBEBEB E0E0E0 7A7A7A 767676 000000 616161 000000 036D9E E7F0F4 057DBC FFFFFF 2C634B 9C3241 E0E0E0 507B91 000000 252525".Split(' ')
         };
         private const int DefaultTheme = 9;
-        private static readonly string[] ThemeNames={UiText.T("海盐"),UiText.T("深海"),UiText.T("暮色"),UiText.T("雾白"),UiText.T("石墨"),UiText.T("琥珀"),UiText.T("蓝图"),UiText.T("苔林"),UiText.T("星紫"),EditorField.L("曜石","Obsidian"),EditorField.L("极夜","Raycast"),EditorField.L("绿曜","Telemetry")};
-        private static readonly string[] ThemeKinds={UiText.T("浅色"),UiText.T("深色"),UiText.T("暖调深色"),UiText.T("中性浅色"),UiText.T("中性深色"),UiText.T("暖调浅色"),UiText.T("冷调浅色"),UiText.T("森林深色"),UiText.T("冷调深色"),EditorField.L("Linear 靛紫","Linear dark"),EditorField.L("Raycast 黑白","Monochrome"),EditorField.L("NVIDIA 性能绿","Green dark")};
-        private static readonly string[] ThemeIds={"salt","deep","dusk","mist","graphite","amber","blueprint","grove","violet","obsidian","raycast","nvidia"};
-        private static readonly bool[] LightTheme={true,false,false,true,false,true,true,false,false,false,false,false};
+        private static readonly string[] ThemeNames={
+            UiText.T("海盐"),UiText.T("深海"),UiText.T("暮色"),UiText.T("雾白"),UiText.T("石墨"),UiText.T("琥珀"),
+            UiText.T("蓝图"),UiText.T("苔林"),UiText.T("星紫"),"Linear","Raycast","NVIDIA",
+            "PlayStation","Ferrari","WIRED"
+        };
+        private static readonly string[] ThemeKinds={
+            UiText.T("浅色"),UiText.T("深色"),UiText.T("暖调深色"),UiText.T("中性浅色"),UiText.T("中性深色"),UiText.T("暖调浅色"),
+            UiText.T("冷调浅色"),UiText.T("森林深色"),UiText.T("冷调深色"),EditorField.L("靛紫深色","Indigo dark"),EditorField.L("黑白单色","Monochrome"),EditorField.L("性能绿","Green dark"),
+            EditorField.L("深黑 · 亮蓝","Black and blue"),EditorField.L("炭灰 · 竞速红","Charcoal and red"),EditorField.L("黑白 · 蓝墨","Paper and blue ink")
+        };
+        private static readonly string[] ThemeIds={"salt","deep","dusk","mist","graphite","amber","blueprint","grove","violet","obsidian","raycast","nvidia","playstation","ferrari","wired"};
+        private static readonly bool[] LightTheme={true,false,false,true,false,true,true,false,false,false,false,false,false,false,true};
 
         [DllImport("dwmapi.dll", PreserveSig = true)]
         private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
@@ -197,6 +208,13 @@ namespace LarpLauncher
         private void SetPalette(){
             int level=EffectiveStrength;
             if(paintedTheme==draftTheme&&paintedLevel==level)return;
+            if(paintedTheme!=draftTheme)
+            {
+                var design = GetThemeStyle(ThemeIds[draftTheme]);
+                Resources["ButtonCorner"] = new CornerRadius(design.ButtonCorner);
+                Resources["PrimaryCorner"] = new CornerRadius(design.PrimaryCorner);
+                Resources["PrimaryInnerCorner"] = new CornerRadius(Math.Max(0, design.PrimaryCorner - 1));
+            }
             paintedTheme=draftTheme;paintedLevel=level;
             var colors=ReadingColors(draftTheme,level);
             for(int i=0;i<PaletteKeys.Length;i++)swatches[PaletteKeys[i]].Color=colors[i];
@@ -381,13 +399,13 @@ namespace LarpLauncher
             var palettes=new UniformGrid{Columns=3,Margin=new Thickness(0,9,0,0)};
             palettes.SizeChanged+=delegate(object sender,SizeChangedEventArgs e){int next=e.NewSize.Width<470?2:3;if(palettes.Columns!=next)palettes.Columns=next;};
             paletteButtons=new Button[ThemeNames.Length];chosenMarks=new TextBlock[ThemeNames.Length];
-            int[] order={9,10,11,0,3,5,6,1,4,2,7,8};
+            int[] order={12,13,14,9,10,11,0,3,5,6,1,4,2,7,8};
             foreach(int i in order){
                 int index=i;var b=Button("",delegate{PreviewTheme(index);},"Nav");
                 b.Margin=new Thickness(0,0,6,6);b.HorizontalContentAlignment=HorizontalAlignment.Stretch;b.Padding=new Thickness(8,6,8,5);
                 var card=new StackPanel();
                 var swatches=new Grid{Height=9,Margin=new Thickness(0,0,0,4)};
-                int[] shadeKeys={0,5,9,16};int[] widths={4,2,3,3};
+                int[] shadeKeys={0,5,9,10};int[] widths={4,2,3,3};
                 for(int k=0;k<shadeKeys.Length;k++){
                     swatches.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(widths[k],GridUnitType.Star)});
                     var sw=new Border{Background=new SolidColorBrush(Html(Palettes[i][shadeKeys[k]]))};
@@ -399,14 +417,16 @@ namespace LarpLauncher
                 var caption=new WrapPanel();caption.Children.Add(Text(ThemeNames[i],14,"Text",true));
                 var kind=Text(ThemeKinds[i],11,"Muted");kind.Margin=new Thickness(6,2,0,0);caption.Children.Add(kind);names.Children.Add(caption);card.Children.Add(names);
                 b.Content=card;AutomationProperties.SetName(b,UiText.T("主题：")+ThemeNames[i]+"，"+ThemeKinds[i]);
-                b.ToolTip=UiText.T("手动选用")+ThemeNames[i]+UiText.T("配色，不替换或调色背景图。");paletteButtons[i]=b;palettes.Children.Add(b);
+                AutomationProperties.SetAutomationId(b,"LauncherTheme-"+ThemeIds[i]);
+                b.ToolTip=EditorField.L("预览","Preview ")+ThemeNames[i];paletteButtons[i]=b;palettes.Children.Add(b);
             }
             topics.Children.Add(palettes);
             var themeCard=Card(topics,new Thickness(14,10,9,5),new Thickness(0,0,0,4));
 
             var art=new StackPanel();
             art.Children.Add(Text(UiText.T("背景图片"),16,"Text",true));
-            var localHint=Text(UiText.T("换图时自动配色，也可在下方手动选择。本机支持 PNG / JPEG（≤16 MiB）。"),12,"Muted");
+            var localHint=Text(EditorField.L("选图后自动配色，可随时切换主题。支持 PNG 和 JPEG（≤16 MiB）。",
+                "Choosing an image matches its colors. Switch themes at any time. PNG and JPEG up to 16 MiB."),12,"Muted");
             localHint.TextWrapping=TextWrapping.Wrap; localHint.Margin=new Thickness(0,4,0,8);art.Children.Add(localHint);
             var tools=new WrapPanel();
             showGallery=Button(UiText.T("浏览原创图库（3）"),ToggleGallery);showGallery.Margin=new Thickness(0,0,7,4);AutomationProperties.SetItemStatus(showGallery,UiText.T("已收起"));tools.Children.Add(showGallery);
@@ -444,8 +464,8 @@ namespace LarpLauncher
             intensity.HorizontalAlignment=HorizontalAlignment.Stretch;intensityRow.HorizontalAlignment=HorizontalAlignment.Stretch;Add(intensityRow,intensity,0);art.Children.Add(intensityRow);
             art.Children.Add(coverBox);
             strengthHint=Text("",12,"Muted");strengthHint.TextWrapping=TextWrapping.Wrap;art.Children.Add(strengthHint);
-            body.Children.Add(Card(art,new Thickness(14,10,14,12),new Thickness(0,0,0,8)));
             body.Children.Add(themeCard);
+            body.Children.Add(Card(art,new Thickness(14,10,14,12),new Thickness(0,0,0,8)));
             var transfer=Button(UiText.T("导入上版外观…"),PickPreviousAppearance);
             transfer.HorizontalAlignment=HorizontalAlignment.Left;transfer.Margin=new Thickness(0,5,0,3);
             transfer.ToolTip=UiText.T("手动选择旧版外观配置，只读预览；按保存后才写入当前目录");

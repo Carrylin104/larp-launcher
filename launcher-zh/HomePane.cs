@@ -21,6 +21,38 @@ namespace LarpLauncher
         private readonly TextBlock[] homeValues = new TextBlock[4];
         private Button segSeriesX, segSeriesS;
         private TextBlock homeRec, homeHeroSummary;
+
+        private sealed class ThemeStyle
+        {
+            internal string Art = "dusk-shore";
+            internal string DisplayFont = "Segoe UI Variable Display, Segoe UI";
+            internal FontWeight DisplayWeight = FontWeights.SemiBold;
+            internal Color Scrim = Html("141623");
+            internal Color TitleInk = Html("F9F3F6");
+            internal Color DetailInk = Html("E6D5E1");
+            internal double ButtonCorner = 7, PrimaryCorner = 7, HeroCorner = 14;
+            internal bool Paper;
+        }
+
+        private static readonly ThemeStyle ClassicThemeStyle = new ThemeStyle();
+        // Adapt the corresponding awesome-design-md brand studies to the launcher shell.
+        private static readonly Dictionary<string, ThemeStyle> ThemeStyles = new Dictionary<string, ThemeStyle>
+        {
+            { "playstation", new ThemeStyle { Art = "abyss-glow", Scrim = Html("10243C"), TitleInk = Colors.White,
+                DetailInk = Html("BDCEE6"), DisplayWeight = FontWeights.Normal, ButtonCorner = 10, PrimaryCorner = 24, HeroCorner = 16 } },
+            { "ferrari", new ThemeStyle { Scrim = Html("181818"), TitleInk = Colors.White, DetailInk = Html("DFD5D4"),
+                DisplayFont = "Bahnschrift, Segoe UI", ButtonCorner = 0, PrimaryCorner = 0, HeroCorner = 0 } },
+            { "wired", new ThemeStyle { Art = "quiet-blueprint", Scrim = Colors.White, TitleInk = Colors.Black,
+                DetailInk = Html("454545"), DisplayFont = "Georgia, Segoe UI", DisplayWeight = FontWeights.Normal,
+                ButtonCorner = 0, PrimaryCorner = 0, HeroCorner = 0, Paper = true } }
+        };
+
+        private static ThemeStyle GetThemeStyle(string id)
+        {
+            ThemeStyle style;
+            return ThemeStyles.TryGetValue(id, out style) ? style : ClassicThemeStyle;
+        }
+
         private HomeMachine homeMachine;
         private bool machineStarted;
         private Dictionary<string, string> homeDraft;
@@ -132,32 +164,35 @@ namespace LarpLauncher
 
         private Border HomeHeroCard()
         {
+            var design = GetThemeStyle(ThemeIds[draftTheme]);
+            var corner = new CornerRadius(design.HeroCorner);
             var scene = new Grid { MinHeight = 168 };
             scene.Children.Add(new Border
             {
-                CornerRadius = new CornerRadius(14),
-                Background = new ImageBrush(GalleryAssets.Get("dusk-shore", false))
+                CornerRadius = corner,
+                Background = new ImageBrush(GalleryAssets.Get(design.Art, false))
                 {
                     Stretch = Stretch.UniformToFill,
                     AlignmentX = AlignmentX.Right,
                     AlignmentY = AlignmentY.Center
                 }
             });
-            var night = Color.FromRgb(20, 22, 35);
+            var tone = design.Scrim;
             var shade = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 0) };
-            shade.GradientStops.Add(new GradientStop(night, 0));
-            shade.GradientStops.Add(new GradientStop(Color.FromArgb(235, night.R, night.G, night.B), 0.40));
-            shade.GradientStops.Add(new GradientStop(Color.FromArgb(72, night.R, night.G, night.B), 0.83));
-            shade.GradientStops.Add(new GradientStop(Color.FromArgb(22, night.R, night.G, night.B), 1));
-            scene.Children.Add(new Border { Background = shade, CornerRadius = new CornerRadius(14) });
+            shade.GradientStops.Add(new GradientStop(tone, 0));
+            shade.GradientStops.Add(new GradientStop(Color.FromArgb(235, tone.R, tone.G, tone.B), design.Paper ? 0.54 : 0.40));
+            shade.GradientStops.Add(new GradientStop(Color.FromArgb(72, tone.R, tone.G, tone.B), 0.83));
+            shade.GradientStops.Add(new GradientStop(Color.FromArgb(22, tone.R, tone.G, tone.B), 1));
+            scene.Children.Add(new Border { Background = shade, CornerRadius = corner });
 
             var copy = new StackPanel { Margin = new Thickness(24, 22, 22, 21), VerticalAlignment = VerticalAlignment.Center };
             var title = HomeText("Grand Theft Auto VI", 34, "Text", true);
-            title.Foreground = new SolidColorBrush(Color.FromRgb(249, 243, 246));
-            title.FontFamily = new FontFamily("Segoe UI Variable Display, Segoe UI");
+            title.Foreground = new SolidColorBrush(design.TitleInk);
+            title.FontFamily = new FontFamily(design.DisplayFont);
+            title.FontWeight = design.DisplayWeight;
             copy.Children.Add(title);
             homeHeroSummary = HomeText("", 13, "Muted");
-            homeHeroSummary.Foreground = new SolidColorBrush(Color.FromRgb(230, 213, 225));
+            homeHeroSummary.Foreground = new SolidColorBrush(design.DetailInk);
             homeHeroSummary.Margin = new Thickness(0, 4, 0, 15);
             copy.Children.Add(homeHeroSummary);
 

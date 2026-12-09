@@ -16,7 +16,7 @@ namespace LarpLauncher
     {
         internal long Stamp;
         internal int Used, Budget;
-        internal double Median, P99;
+        internal double Fps, Median, P99;
         internal bool Playable;
 
         internal bool UnderPressure { get { return Playable && Budget > 0 && 100L * Used >= 95L * Budget; } }
@@ -253,9 +253,15 @@ namespace LarpLauncher
         private void RefreshFrameProtection()
         {
             if (tab != 0 || frameProtectionText == null) return;
-            long now = DateTime.UtcNow.Ticks;
             var state = game.ReadFrameProtection();
             automaticFrameProtection.IsChecked = state.Automatic;
+            frameProtectionText.Text = FrameProtectionStatus(state);
+        }
+
+        private string FrameProtectionStatus(FrameProtectionState state = null)
+        {
+            long now = DateTime.UtcNow.Ticks;
+            state = state ?? game.ReadFrameProtection();
             var queued = state.Automatic ? state.Next : null;
             string text;
             if (queued != null && queued.IsFresh(now) && queued.Scope == CurrentProtectionScope())
@@ -272,7 +278,7 @@ namespace LarpLauncher
                 text = EditorField.L("显存接近预算，正在观察帧时间", "VRAM is close to budget · monitoring frame times");
             else
                 text = EditorField.L("等待显存压力与慢帧样本", "Monitoring for VRAM pressure and slow frames");
-            frameProtectionText.Text = text;
+            return text;
         }
     }
 }

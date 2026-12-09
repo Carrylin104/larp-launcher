@@ -222,11 +222,17 @@ namespace LarpLauncher
             try
             {
                 string report = game.CheckBeforeLaunch(gameDirectory, WantsChinese && !builtInLanguage);
+                lastSetupCheck = true;
+                launchFailure = null;
+                RefreshSetupGuide();
+                RefreshFusionStatus();
                 Say(UiText.T("启动前检查通过。没有启动游戏。"), false);
                 MessageBox.Show(this, report + UiText.T("\n\n此次检查没有启动游戏，也不代表实机运行已验证。"), UiText.T("启动前检查 · 通过"), MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception error)
             {
+                lastSetupCheck = false;
+                RefreshSetupGuide();
                 Say(UiText.T("启动前检查未通过，请按提示修复后重试。"), true);
                 MessageBox.Show(this, error.Message, UiText.T("启动前检查 · 需要处理"), MessageBoxButton.OK, MessageBoxImage.Warning);
             }

@@ -192,7 +192,7 @@ namespace LarpLauncher
                     }
                     else
                     {
-                        window = new FrameWindow { Stamp = stamp, Median = median, P99 = p99,
+                        window = new FrameWindow { Stamp = stamp, Fps = Value(rate, 1), Median = median, P99 = p99,
                             Playable = intervalStamp > 0 && stamp >= intervalStamp && stamp - intervalStamp <= pairTicks &&
                                 Value(rate, 1) > 0 && Value(rate, 2) > 8 && Value(rate, 3) == 0 };
                         intervalStamp = 0;
@@ -344,6 +344,7 @@ namespace LarpLauncher
                 if (archivingPerformance && !busy) SavePerformanceHistory(result);
                 RefreshSessionPerformanceText();
                 RefreshFrameProtection();
+                if (monitorOpen) RefreshMonitor();
             }
             catch (IOException e) { if (tab == 2) Say(e.Message, true); }
             catch (UnauthorizedAccessException e) { if (tab == 2) Say(e.Message, true); }
@@ -432,7 +433,9 @@ namespace LarpLauncher
         private string UpdateLiveTelemetry(string text)
         {
             ObserveFrameProtection(text);
-            var live = SessionPerformance.ReadTelemetry(text, launchedAt.UtcTicks);
+            long since = launchedAt == default(DateTimeOffset) ? DateTime.UtcNow.AddMinutes(-1).Ticks : launchedAt.UtcTicks;
+            var live = SessionPerformance.ReadTelemetry(text, since);
+            CaptureMonitor(text, live);
             if (live.QueueStarted > 0 && liveQueueSince == 0) liveQueueSince = live.QueueStarted;
             string resources = "";
             if (live.Vram.HasValue) resources = String.Format(EditorField.L("显存 {0:N0} / {1:N0} MB", "VRAM {0:N0} / {1:N0} MB"), live.Vram, live.Budget);
@@ -442,10 +445,7 @@ namespace LarpLauncher
             {
                 double elapsed = liveQueueSince == 0 ? 0 : Math.Max(0, TimeSpan.FromTicks(DateTime.UtcNow.Ticks - liveQueueSince).TotalSeconds);
                 queue = String.Format(EditorField.L("正在编译管线 · 待处理 {0:N0} · 已用 {1:F0} 秒", "Compiling pipelines · {0:N0} pending · {1:F0}s elapsed"), live.Remaining, elapsed);
-                sessionText.Text = queue;
             }
-            else if (busy && live.Remaining == 0 && sessionText.Text != UiText.T("●  游戏正在运行或加载"))
-                sessionText.Text = UiText.T("●  游戏正在运行或加载");
             if (tab == 2 && liveTelemetryText != null)
             {
                 liveTelemetryText.Text = String.Join("  |  ", new[] { queue, resources }.Where(value => value.Length > 0));

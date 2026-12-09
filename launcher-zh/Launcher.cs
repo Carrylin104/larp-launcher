@@ -17,8 +17,8 @@ using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Threading;
 
-[assembly: AssemblyFileVersion("0.26.0.1")]
-[assembly: AssemblyInformationalVersion("0.26.0+larp1.3.0")]
+[assembly: AssemblyFileVersion("0.27.0.0")]
+[assembly: AssemblyInformationalVersion("0.27.0-fusion+larp1.3.0")]
 
 namespace LarpLauncher
 {
@@ -66,7 +66,7 @@ namespace LarpLauncher
         private ComboBox console, runtime, prompts;
         private CheckBox intro;
         private Button browse, launch, save, reread, unlock, applyPrompt, changePreview, resetAdvanced, toggleAdvancedGroups;
-        private TextBlock folderText, sessionText, feedback, promptHint, frameReadout;
+        private TextBlock feedback, promptHint, frameReadout;
         private TextBox filter, log;
         private StackPanel advancedOptions;
         private string gameDirectory, frameOverride;
@@ -78,7 +78,7 @@ namespace LarpLauncher
         private TextBlock installedRuntime, runtimeDetails, rollbackNotice, updateDetails;
         private Button importUpdate, applyUpdate, restoreUpdate, homeRestoreUpdate;
         private string rollbackFingerprint, rollbackLabel, rollbackError;
-        private const string LauncherVersion = "v0.26.0";
+        private const string LauncherVersion = "v0.27.0-fusion";
         private int tab;
         private TextBlock optionCount;
         private ComboBox searchScope;
@@ -332,31 +332,13 @@ namespace LarpLauncher
                 foreach (int id in group) navGroup.Children.Add(navigation[id]);
                 navHost.Children.Add(navGroup);
             }
-            Add(grid, Scroll(navHost), 1);
+            Add(grid, Scroll(RailTrack(navHost)), 1);
 
             var bottom = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
-            var dockStack = new StackPanel();
-            var statusRow = new DockPanel { LastChildFill = true };
-            sessionText = Text("", 11.5, "Success", true);
-            sessionText.TextTrimming = TextTrimming.CharacterEllipsis;
-            sessionText.VerticalAlignment = VerticalAlignment.Center;
-            statusRow.Children.Add(sessionText);
-            dockStack.Children.Add(statusRow);
-
             launchSave = Text("", 11.5, "Muted");
             launchSave.TextTrimming = TextTrimming.CharacterEllipsis;
-            launchSave.Margin = new Thickness(0, 5, 0, 2);
-            dockStack.Children.Add(launchSave);
-
-            folderText = Text("", 11, "Muted");
-            folderText.FontFamily = MonoFont;
-            folderText.TextTrimming = TextTrimming.CharacterEllipsis;
-            folderText.Opacity = 0.82;
-            dockStack.Children.Add(folderText);
-
-            dockStack.Margin = new Thickness(2, 0, 2, 12);
-            bottom.Children.Add(dockStack);
-            RefreshFolder();
+            launchSave.Margin = new Thickness(2, 0, 2, 10);
+            bottom.Children.Add(launchSave);
 
             var utilRow = new Grid { Margin = new Thickness(0, 0, 0, 7) };
             utilRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -378,7 +360,7 @@ namespace LarpLauncher
             stopGame.Margin = new Thickness(0, 0, 0, 7);
             bottom.Children.Add(stopGame);
 
-            launch = Button(UiText.T("启动游戏"), Launch, "Primary");
+            launch = Button(UiText.T("启动游戏"), LaunchFromUi, "Primary");
             launch.Height = 40;
             launch.FontSize = 13.5;
             sidebarLaunchHost = new StackPanel();
@@ -452,22 +434,11 @@ namespace LarpLauncher
                 Padding = new Thickness(25, 15, 25, 15)
             };
             topBarPlate = topBar;
-            var headerDock = new DockPanel { LastChildFill = true };
-            topRuntimeBadge = Text("", 12, "Muted");
-            topRuntimeBadge.VerticalAlignment = VerticalAlignment.Center;
-            topRuntimeBadge.Margin = new Thickness(14, 0, 0, 0);
-            topRuntimeBadge.MaxWidth = 242;
-            topRuntimeBadge.TextTrimming = TextTrimming.CharacterEllipsis;
-            DockPanel.SetDock(topRuntimeBadge, Dock.Right);
-            headerDock.Children.Add(topRuntimeBadge);
-            pageHeading = Text("", 16, "Text", true);
-            pageHeading.VerticalAlignment = VerticalAlignment.Center;
-            headerDock.Children.Add(pageHeading);
-            topBar.Child = headerDock;
+            topBar.Child = FusionHeader();
             Add(grid, topBar, 0);
 
             content.Margin = new Thickness(25, 20, 22, 12);
-            Add(grid, content, 1);
+            Add(grid, FusionBody(), 1);
 
             var footerWrap = new Border
             {
@@ -516,6 +487,7 @@ namespace LarpLauncher
 
         private void SelectTab(int index)
         {
+            bool changedPage = tab != index;
             if (tab == AppearanceTab && index != AppearanceTab) RevertAppearance();
             tab = index;
             for (int i = 0; i < navigation.Count; i++)
@@ -523,6 +495,7 @@ namespace LarpLauncher
                 navigation[i].Style = (Style)FindResource(i == index ? "ActiveRailNav" : "RailNav");
                 AutomationProperties.SetItemStatus(navigation[i], i == index ? UiText.T("当前页") : "");
             }
+            MoveRailMarker(changedPage);
             if (pageHeading != null && index >= 0 && index < SectionLabels.Length)
                 pageHeading.Text = SectionLabels[index];
             if (index != HomeTab && !sidebarLaunchHost.Children.Contains(launch))
@@ -537,6 +510,7 @@ namespace LarpLauncher
             unlock = null;
             installedRuntime = null;
             homeRestoreUpdate = null;
+            setupGuide = null;
             officialPicker = null;
             savePicker = null;
             directoryList = null;
@@ -560,6 +534,7 @@ namespace LarpLauncher
             else if (index == AppearanceTab) content.Children.Add(AppearancePane());
             else if (index == TrainerTab) content.Children.Add(TrainerPane());
             else content.Children.Add(SavePane());
+            if (changedPage && IsLoaded) Reveal(content, .8, 135);
             string saveLabel = index == HomeTab ? UiText.T("保存配置") : UiText.T("保存设置");
             save.Content = saveLabel;
             AutomationProperties.SetName(save, saveLabel);
@@ -1148,6 +1123,7 @@ namespace LarpLauncher
         {
             if (updating) return;
             updating = true;
+            runtimePhase = EditorField.L("读取并核验所选运行库更新包", "Reading and verifying the selected runtime package");
             availableUpdate = null;
             SelectTab(VersionsTab);
             Say("", false);
@@ -1158,7 +1134,7 @@ namespace LarpLauncher
                 if (busy) Say(UiText.T("更新包已识别。退出游戏后即可安装。"), false);
             }
             catch (Exception e) { Say(UiText.T("无法导入更新。") + e.Message, true); }
-            finally { updating = false; UpdateControls(); }
+            finally { updating = false; runtimePhase = null; UpdateControls(); }
         }
 
         private void ReadRollback()
@@ -1200,7 +1176,8 @@ namespace LarpLauncher
             if (updating || availableUpdate == null) return;
             var update = availableUpdate;
             var expected = installedFingerprint;
-            await ChangeRuntime(() => update.Install(game, expected), RuntimeUpdatedStatus);
+            await ChangeRuntime(() => update.Install(game, expected), RuntimeUpdatedStatus,
+                EditorField.L("校验更新包、保留备份并安装运行库", "Verifying package, keeping a backup and installing runtime"));
         }
 
         private async void RestoreUpdate()
@@ -1216,15 +1193,17 @@ namespace LarpLauncher
             if (MessageBox.Show(this, question, Title, MessageBoxButton.YesNo,
                 MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
             await ChangeRuntime(() => RuntimeUpdate.Restore(game, expectedRuntime, expectedBackup),
-                () => EditorField.L("已切换到 ", "Switched to ") + target);
+                () => EditorField.L("已切换到 ", "Switched to ") + target,
+                EditorField.L("核验备份并切换运行库", "Verifying backup and switching runtime"));
         }
 
-        private async Task ChangeRuntime(Func<bool> change, Func<string> status)
+        private async Task ChangeRuntime(Func<bool> change, Func<string> status, string phase)
         {
             try
             {
                 RequireIdle();
                 updating = true;
+                runtimePhase = phase;
                 UpdateControls();
                 var changed = await Task.Run(() => { game.BackupCacheIfEnabled(); return change(); });
                 ReadInstalledRuntime();
@@ -1233,7 +1212,7 @@ namespace LarpLauncher
                 Say(changed ? status() : UiText.T("这份文件已经安装。"), false);
             }
             catch (Exception e) { Say(e.Message, true); }
-            finally { updating = false; UpdateControls(); }
+            finally { updating = false; runtimePhase = null; UpdateControls(); }
         }
 
         private static void Open(string path, bool directory)
@@ -1335,12 +1314,6 @@ namespace LarpLauncher
             finally { queryingDriver = false; }
         }
 
-        private void RefreshFolder()
-        {
-            folderText.Text = GameFiles.ValidGame(gameDirectory) ? gameDirectory : UiText.T("尚未选择游戏目录");
-            folderText.ToolTip = gameDirectory;
-        }
-
         private void PickGame()
         {
             var dialog = new OpenFileDialog
@@ -1351,7 +1324,8 @@ namespace LarpLauncher
             };
             if (dialog.ShowDialog(this) != true) return;
             gameDirectory = game.SetGameDirectory(Path.GetDirectoryName(dialog.FileName));
-            RefreshFolder();
+            lastSetupCheck = null;
+            launchFailure = null;
             UpdateControls();
             Say(UiText.T("游戏目录已保存。"), false);
         }
@@ -1372,7 +1346,6 @@ namespace LarpLauncher
             ReadInstalledRuntime();
             ReadPromptStyle();
             profiles = game.Saves.List();
-            RefreshFolder();
             SelectTab(tab);
             Say(UiText.T("已重新读取配置。"), false);
         }
@@ -1446,6 +1419,7 @@ namespace LarpLauncher
                     ? game.LaunchInfo(chinese, console.SelectedIndex == 1, intro.IsChecked == true, builtInLanguage,
                         namedHome >= 0, cleanLaunch, cardBudget) : info));
             currentPerformance = null;
+            StartFusionSession();
             performanceEpoch++;
             lastPerformanceWrite = default(DateTime);
             launchedAt = startTime;
@@ -1467,7 +1441,9 @@ namespace LarpLauncher
         {
             try
             {
-                bool running = game.IsGameRunning() || HasLaunchProcess();
+                bool gameRunning = game.IsGameRunning();
+                bool running = gameRunning || HasLaunchProcess();
+                gameProcessSeen = gameRunning;
                 int? exitCode = null;
                 if (launchProcess != null && launchProcess.HasExited)
                 {
@@ -1479,6 +1455,11 @@ namespace LarpLauncher
                 {
                     bool initial = firstCheck;
                     bool ended = busy && !running;
+                    if (running && !busy && launchProcess == null)
+                    {
+                        StartFusionSession();
+                        gameProcessSeen = gameRunning;
+                    }
                     firstCheck = false;
                     busy = running;
                     UpdateControls();
@@ -1490,10 +1471,11 @@ namespace LarpLauncher
                     }
                     if (ended || (initial && !running)) UpdateSessionPerformance(true);
                 }
+                RefreshFusionStatus();
                 ticks++;
                 if (tab == 2 && ticks % 2 == 0) RefreshLog();
-                else if (busy && ticks % 2 == 0) UpdateLiveTelemetry(game.LogTail());
-                if ((tab == 2 && ticks % 4 == 0) || (busy && ticks % 32 == 0)) UpdateSessionPerformance();
+                else if ((busy || monitorOpen) && ticks % 2 == 0) UpdateLiveTelemetry(game.LogTail());
+                if (((tab == 2 || monitorOpen) && ticks % 4 == 0) || (busy && ticks % 32 == 0)) UpdateSessionPerformance();
                 if (ticks % 4 == 0)
                 {
                     ScanSaveInbox(false);
@@ -1505,27 +1487,25 @@ namespace LarpLauncher
 
         private void DescribeExit(int? code)
         {
+            sessionEnded = true;
+            liveSession = null;
             DateTimeOffset time;
             var reason = game.LatestCrash(out time);
             if (reason != null && code.HasValue && time.ToUnixTimeSeconds() >= launchedAt.ToUnixTimeSeconds())
-                Say(reason + UiText.T("。详情见“日志与目录”。"), true);
+                launchFailure = reason + UiText.T("。详情见“日志与目录”。");
             else if (code.HasValue && code.Value != 0)
-                Say(UiText.T("Larp 异常退出（0x") + code.Value.ToString("X8", CultureInfo.InvariantCulture) + UiText.T("）。详情见“日志与目录”。"), true);
-            else
-                Say(UiText.T("游戏会话已结束，可在“日志与目录”查看记录。"), false);
+                launchFailure = UiText.T("Larp 异常退出（0x") + code.Value.ToString("X8", CultureInfo.InvariantCulture) + UiText.T("）。详情见“日志与目录”。");
+            Say(launchFailure ?? UiText.T("游戏会话已结束，可在“日志与目录”查看记录。"), launchFailure != null);
         }
 
         private void UpdateControls()
         {
             string saveId = game.SaveProfileId;
             bool validSave = SaveLibrary.IsId(saveId) && game.Saves.Ready(saveId);
-            bool ready = validSave && GameFiles.ValidGame(gameDirectory) && File.Exists(game.ScriptPath) &&
+            gameReady = GameFiles.ValidGame(gameDirectory);
+            runtimeReady = File.Exists(game.ScriptPath) &&
                 (StableWindows.Stock(detectedScript) || detectedScript==ScriptKind.Enhanced) && File.Exists(game.RuntimePath(WantsChinese && !builtInLanguage));
-            sessionText.Text = busy ? UiText.T("●  游戏正在运行或加载") : ready ? UiText.T("●  可启动") :
-                validSave ? UiText.T("●  请检查游戏目录和版本") : UiText.T("●  请重新选择存档");
-            sessionText.ToolTip = sessionText.Text;
-            sessionText.Foreground = Brush(busy ? "AccentInk" : ready ? "Success" : "Muted");
-            launch.Content = busy ? UiText.T("游戏运行中") : UiText.T("启动游戏");
+            bool ready = launchReady = validSave && gameReady && runtimeReady;
             launch.IsEnabled = !updating && !backingUpSave && !busy && ready;
             browse.IsEnabled = !busy;
             save.IsEnabled = !busy && !updating && !saveBusy && !backingUpSave && (pending.Count > 0 || HomeSessionDirty());
@@ -1551,6 +1531,8 @@ namespace LarpLauncher
             UpdateSupportControls();
             UpdatePersonalPresetControls();
             UpdateChromeMetadata();
+            RefreshSetupGuide();
+            RefreshFusionStatus();
             if (tab == 1 && resetAdvanced != null) resetAdvanced.IsEnabled = GraphicsActionsReady;
         }
 
@@ -1579,6 +1561,12 @@ namespace LarpLauncher
             else if (e.Key == Key.Escape && tab == 1 && filter != null && filter.IsKeyboardFocusWithin && filter.Text.Length > 0)
             {
                 filter.Clear();
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Escape && monitorOpen)
+            {
+                ToggleMonitor();
+                monitorToggle.Focus();
                 e.Handled = true;
             }
             else if (e.Key == Key.S && Keyboard.Modifiers == ModifierKeys.Control)

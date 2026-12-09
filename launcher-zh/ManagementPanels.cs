@@ -87,6 +87,7 @@ namespace LarpLauncher
 
         private void RefreshOfficialControls()
         {
+            RefreshFusionOperation();
             UpdateDirectory();
             if (officialPicker == null) return;
             var selected = officialPicker.SelectedItem as OfficialRelease;

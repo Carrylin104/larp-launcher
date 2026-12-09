@@ -25,6 +25,21 @@ internal static class Astra130Tests{
      {
          var autoField = typeof(LauncherWindow).GetField("automaticFrameProtection", instancePrivate);
          var tabSelector = typeof(LauncherWindow).GetMethod("SelectTab", instancePrivate);
+         Func<string, object> field = name => typeof(LauncherWindow).GetField(name, instancePrivate).GetValue(window);
+         var monitor = (System.Windows.Controls.Border)field("monitorPanel");
+         var status = (System.Windows.Controls.Button)field("fusionStatus");
+         var toggle = typeof(LauncherWindow).GetMethod("ToggleMonitor", instancePrivate);
+         var layoutMonitor = typeof(LauncherWindow).GetMethod("LayoutMonitor", instancePrivate);
+         var monitorColumn = (System.Windows.Controls.ColumnDefinition)field("monitorColumn");
+         Check(monitor.Visibility == System.Windows.Visibility.Collapsed && status.Content != null, "fusion starts with a persistent status and a closed activity panel");
+         toggle.Invoke(window, null);
+         layoutMonitor.Invoke(window, new object[] { 1000d });
+         Check(monitor.Visibility == System.Windows.Visibility.Visible && monitorColumn.Width.Value > 0, "activity panel docks on a wide layout");
+         layoutMonitor.Invoke(window, new object[] { 560d });
+         Check(monitorColumn.Width.Value == 0 && monitor.Visibility == System.Windows.Visibility.Visible, "activity panel overlays without narrowing the page on a small layout");
+         typeof(LauncherWindow).GetMethod("OpenFusionStatus", instancePrivate).Invoke(window, null);
+         Check(field("setupGuide") != null && ((System.Windows.Controls.Border)field("setupGuide")).Visibility == System.Windows.Visibility.Visible,
+             "persistent status opens the launch setup guide");
          Check(autoField.GetValue(window) == null, "home has no automatic VRAM control");
          tabSelector.Invoke(window, new object[] { 0 });
          var autoProtection = (System.Windows.Controls.CheckBox)autoField.GetValue(window);
@@ -44,11 +59,21 @@ internal static class Astra130Tests{
          busyField.SetValue(window, true);
          gameFolder.SetValue(window, root);
          typeof(LauncherWindow).GetField("launchedAt", instancePrivate).SetValue(window, new DateTimeOffset(telemetryAt.AddMinutes(-1)));
+         var capture = typeof(LauncherWindow).GetMethod("UpdateLiveTelemetry", instancePrivate);
+         capture.Invoke(window, new object[] { FrameWindowLog(telemetryAt.AddSeconds(-18), 9800, 65, 268) });
+         Check(status.Content.ToString().Contains("268") && ((System.Windows.Controls.TextBlock)field("monitorFps")).Text == "—",
+             "pipeline status uses the real pending count and suppresses FPS during compilation");
          string pressureLog = FrameWindowLog(telemetryAt.AddSeconds(-16), 10700, 65) +
              FrameWindowLog(telemetryAt.AddSeconds(-11), 11200, 60) + FrameWindowLog(telemetryAt.AddSeconds(-6), 10800, 35);
          typeof(LauncherWindow).GetMethod("ObserveFrameProtection", instancePrivate).Invoke(window, new object[] { pressureLog });
          Check(game.ReadFrameProtection().Next != null && game.ReadFrameProtection().Next.Budget == 10496,
              "launcher schedules the budget automatically while the graphics tab is closed");
+         capture.Invoke(window, new object[] { pressureLog });
+         Check(((System.Windows.Controls.TextBlock)field("monitorFps")).Text.EndsWith(" FPS") &&
+             ((System.Windows.Controls.TextBlock)field("monitorP99")).Text.EndsWith(" ms") &&
+             ((System.Windows.Controls.TextBlock)field("monitorProtection")).Text.Contains(10496.ToString("N0")),
+             "activity panel shows gameplay samples and the queued VRAM protection across tabs");
+         toggle.Invoke(window, null);
          game.SetAutomaticFrameProtection(false, telemetryAt.Ticks);
          busyField.SetValue(window, false);
          gameFolder.SetValue(window, previousFolder);

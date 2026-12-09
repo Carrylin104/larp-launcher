@@ -178,6 +178,7 @@ namespace LarpLauncher {
    private bool DirectoryCurrent(){return directoryFresh&&officialSnapshot!=null&&DateTimeOffset.UtcNow-officialSnapshot.CheckedAt.ToUniversalTime()<=TimeSpan.FromMinutes(15);}
 
    private void UpdateDirectory(){
+     RefreshFusionOperation();
      if(directoryInfo==null||directoryList==null||directoryManual==null||directoryAuto==null)return;
      var snap=officialSnapshot;
      var row=directoryList.SelectedItem as OfficialRow;

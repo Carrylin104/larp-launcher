@@ -97,8 +97,8 @@ namespace LarpLauncher
         {
             homeMultiFrameBackends = game.ReadMultiFrameBackends();
             var body = new StackPanel { Margin = new Thickness(0, 0, 4, 12), MaxWidth = 1160 };
-            if (!QuickInstaller.IsGameOrLarpDirectory(game.Root))
-                body.Children.Add(QuickInstallBanner());
+            setupGuide = BuildSetupGuide();
+            body.Children.Add(setupGuide);
             body.Children.Add(HomeHeroCard());
             body.Children.Add(HomePresetCard());
             body.Children.Add(HomeSection("launch", EditorField.L("启动设置", "Launch settings"), HomeLaunchSettings()));
@@ -128,37 +128,6 @@ namespace LarpLauncher
             };
             AutomationProperties.SetName(section, title);
             return section;
-        }
-
-        private Border QuickInstallBanner()
-        {
-            var dock = new DockPanel { LastChildFill = true };
-            var btn = Button(EditorField.L("快捷安装到游戏目录", "Quick install to game folder"), OpenQuickInstallManual, "Primary");
-            btn.MinHeight = 30;
-            btn.Padding = new Thickness(12, 4, 12, 4);
-            btn.FontSize = 12;
-            btn.VerticalAlignment = VerticalAlignment.Center;
-            btn.Margin = new Thickness(12, 0, 0, 0);
-            DockPanel.SetDock(btn, Dock.Right);
-            dock.Children.Add(btn);
-
-            var copy = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            copy.Children.Add(HomeText(EditorField.L("当前启动器未位于游戏 / Larp 目录中", "Launcher is not inside a game / Larp folder"), 13, "Text", true));
-            var sub = HomeText(EditorField.L("点击右侧按钮可自动定位游戏目录，一键复制启动器与配套脚本并重启。", "Click to auto-detect your game folder, deploy the launcher & adapters, and relaunch."), 11.5, "Muted");
-            sub.Margin = new Thickness(0, 2, 0, 0);
-            copy.Children.Add(sub);
-            dock.Children.Add(copy);
-
-            return new Border
-            {
-                Child = dock,
-                Background = Brush("AccentWash"),
-                BorderBrush = Brush("Accent"),
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(10),
-                Padding = new Thickness(14, 10, 14, 10),
-                Margin = new Thickness(0, 0, 0, 8)
-            };
         }
 
         private Border HomeHeroCard()

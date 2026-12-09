@@ -14,6 +14,10 @@
 
 在「个性化 → 主题配色」预览 PlayStation、Ferrari 或 WIRED，点「保存外观」后回首页查看对应主卡。主题使用 Larp 的原创图库和 Windows 字体。设计参考见 awesome-design-md 的 [PlayStation](https://github.com/VoltAgent/awesome-design-md/blob/main/design-md/playstation/DESIGN.md)、[Ferrari](https://github.com/VoltAgent/awesome-design-md/blob/main/design-md/ferrari/DESIGN.md) 和 [WIRED](https://github.com/VoltAgent/awesome-design-md/blob/main/design-md/wired/DESIGN.md)。
 
+DeepSeek 使用浅蓝玻璃面和蓝色主按钮。Stripe 使用靛紫主按钮和多色渐变。SpaceX 使用黑底、黑白海岸图和白色描边按钮。参考资料见 [DeepSeek](https://github.com/VoltAgent/awesome-design-md/blob/main/design-md/deepseek/DESIGN.md)、[Stripe](https://github.com/VoltAgent/awesome-design-md/blob/main/design-md/stripe/DESIGN.md) 和 [SpaceX](https://github.com/VoltAgent/awesome-design-md/blob/main/design-md/spacex/DESIGN.md)。
+
+Binance 使用深灰底和明黄按钮。Apple 使用珍珠白、海岸主图和蓝色胶囊按钮。1win 使用深灰底、绿色按钮和蓝色焦点。参考资料见 [Binance](https://github.com/VoltAgent/awesome-design-md/blob/main/design-md/binance/DESIGN.md)、[Apple](https://github.com/VoltAgent/awesome-design-md/blob/main/design-md/apple/DESIGN.md) 和 [1win](https://github.com/VoltAgent/awesome-design-md/blob/main/design-md/1win/DESIGN.md)。
+
 ## v0.26.0 的帧时间保护
 
 在「画面设置」勾选「自动调整显存预算」。显存持续吃紧且原生慢帧增加时，启动器会在下一次匹配的启动中传入一次预算。官方 Windows NVIDIA v1.3.0 在启动时读取预算。关闭开关会取消待应用预算，切换运行库或调整画质也会使待应用预算失效。运行库确认后，帧率历史会标记该场次。

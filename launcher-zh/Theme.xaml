@@ -24,6 +24,9 @@
   <CornerRadius x:Key="ButtonCorner">7</CornerRadius>
   <CornerRadius x:Key="PrimaryCorner">7</CornerRadius>
   <CornerRadius x:Key="PrimaryInnerCorner">6</CornerRadius>
+  <SolidColorBrush x:Key="PrimaryFill" Color="#5E6AD2"/>
+  <SolidColorBrush x:Key="PrimaryText" Color="#FFFFFF"/>
+  <SolidColorBrush x:Key="PrimaryHoverBorder" Color="#6E7BE6"/>
 
   <Style TargetType="TextBlock">
     <Setter Property="TextOptions.TextFormattingMode" Value="Display"/>
@@ -72,9 +75,9 @@
   <Style TargetType="Button" BasedOn="{StaticResource ButtonBase}"/>
 
   <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
-    <Setter Property="Background" Value="{DynamicResource Accent}"/>
+    <Setter Property="Background" Value="{DynamicResource PrimaryFill}"/>
     <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
-    <Setter Property="Foreground" Value="{DynamicResource OnAccent}"/>
+    <Setter Property="Foreground" Value="{DynamicResource PrimaryText}"/>
     <Setter Property="FontWeight" Value="SemiBold"/>
     <Setter Property="Template">
       <Setter.Value>
@@ -91,7 +94,7 @@
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
               <Setter TargetName="Face" Property="Background" Value="{DynamicResource PrimaryHover}"/>
-              <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource PrimaryHover}"/>
+              <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource PrimaryHoverBorder}"/>
             </Trigger>
             <Trigger Property="IsKeyboardFocused" Value="True">
               <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource Focus}"/>

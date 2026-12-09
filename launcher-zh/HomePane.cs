@@ -9,6 +9,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 
 namespace LarpLauncher
 {
@@ -25,13 +26,15 @@ namespace LarpLauncher
         private sealed class ThemeStyle
         {
             internal string Art = "dusk-shore";
+            internal string DisplayTitle = "Grand Theft Auto VI";
             internal string DisplayFont = "Segoe UI Variable Display, Segoe UI";
             internal FontWeight DisplayWeight = FontWeights.SemiBold;
+            internal Brush HeroFill;
             internal Color Scrim = Html("141623");
             internal Color TitleInk = Html("F9F3F6");
             internal Color DetailInk = Html("E6D5E1");
             internal double ButtonCorner = 7, PrimaryCorner = 7, HeroCorner = 14;
-            internal bool Paper;
+            internal bool Paper, MonochromePhoto, OutlinePrimary;
         }
 
         private static readonly ThemeStyle ClassicThemeStyle = new ThemeStyle();
@@ -44,8 +47,50 @@ namespace LarpLauncher
                 DisplayFont = "Bahnschrift, Segoe UI", ButtonCorner = 0, PrimaryCorner = 0, HeroCorner = 0 } },
             { "wired", new ThemeStyle { Art = "quiet-blueprint", Scrim = Colors.White, TitleInk = Colors.Black,
                 DetailInk = Html("454545"), DisplayFont = "Georgia, Segoe UI", DisplayWeight = FontWeights.Normal,
-                ButtonCorner = 0, PrimaryCorner = 0, HeroCorner = 0, Paper = true } }
+                ButtonCorner = 0, PrimaryCorner = 0, HeroCorner = 0, Paper = true } },
+            { "deepseek", new ThemeStyle { DisplayFont = "Montserrat, Segoe UI Variable Display, Segoe UI",
+                DisplayWeight = FontWeights.Normal, TitleInk = Html("152443"), DetailInk = Html("38516E"),
+                ButtonCorner = 16, PrimaryCorner = 24, HeroCorner = 24, HeroFill = HeroColorField("EBF2F9",
+                    HeroGlow("BECFEA", 0.88, 0.22, 0.63, 1.08), HeroGlow("FFFFFF", 0.86, 0.92, 0.41, 0.65)) } },
+            { "stripe", new ThemeStyle { DisplayWeight = FontWeights.Light, TitleInk = Html("0D253D"), DetailInk = Html("273951"),
+                ButtonCorner = 10, PrimaryCorner = 24, HeroCorner = 8, HeroFill = HeroColorField("F6F9FC",
+                    HeroGlow("A6A4FC", 0.70, 0.17, 0.30, 1.15), HeroGlow("FFBAA4", 1.00, 0.13, 0.29, 1.04),
+                    HeroGlow("F5ABD5", 0.87, 0.89, 0.32, 0.77)) } },
+            { "spacex", new ThemeStyle { DisplayTitle = "GRAND THEFT AUTO VI", DisplayFont = "Bahnschrift SemiCondensed, Arial Narrow, Segoe UI",
+                DisplayWeight = FontWeights.Bold, TitleInk = Colors.White, DetailInk = Html("F0F0FA"),
+                ButtonCorner = 4, PrimaryCorner = 32, HeroCorner = 4, MonochromePhoto = true, OutlinePrimary = true } },
+            { "binance", new ThemeStyle { DisplayWeight = FontWeights.Bold, TitleInk = Html("EAECEF"), DetailInk = Html("BFC6CF"),
+                ButtonCorner = 6, PrimaryCorner = 6, HeroCorner = 8,
+                HeroFill = HeroColorField("181A20", HeroGlow("68551E", 0.88, 0.47, 0.52, 1.26)) } },
+            { "apple", new ThemeStyle { Scrim = Html("F5F5F7"), TitleInk = Html("1D1D1F"), DetailInk = Html("404046"),
+                DisplayFont = "SF Pro Display, Segoe UI Variable Display, Segoe UI",
+                ButtonCorner = 11, PrimaryCorner = 24, HeroCorner = 0, Paper = true } },
+            { "1win", new ThemeStyle { DisplayFont = "Inter, Segoe UI Variable Display, Segoe UI",
+                DisplayWeight = FontWeights.ExtraBold, TitleInk = Html("F0F2F5"), DetailInk = Html("CAD5E4"),
+                ButtonCorner = 10, PrimaryCorner = 10, HeroCorner = 16, HeroFill = HeroColorField("20242A",
+                    HeroGlow("1570D9", 0.91, 0.20, 0.46, 1.15), HeroGlow("137445", 1.00, 1.03, 0.41, 0.82)) } }
         };
+
+        private static Brush HeroColorField(string background, params RadialGradientBrush[] glows)
+        {
+            var extent = new RectangleGeometry(new Rect(0, 0, 1, 1));
+            var layers = new DrawingGroup();
+            layers.Children.Add(new GeometryDrawing(new SolidColorBrush(Html(background)), null, extent));
+            foreach (var glow in glows) layers.Children.Add(new GeometryDrawing(glow, null, extent));
+            var brush = new DrawingBrush(layers) { Stretch = Stretch.Fill };
+            brush.Freeze();
+            return brush;
+        }
+
+        private static RadialGradientBrush HeroGlow(string color, double x, double y, double radiusX, double radiusY)
+        {
+            var tone = Html(color);
+            var center = new Point(x, y);
+            return new RadialGradientBrush(tone, Color.FromArgb(0, tone.R, tone.G, tone.B))
+            {
+                Center = center, GradientOrigin = center, RadiusX = radiusX, RadiusY = radiusY
+            };
+        }
 
         private static ThemeStyle GetThemeStyle(string id)
         {
@@ -162,21 +207,31 @@ namespace LarpLauncher
             return section;
         }
 
-        private Border HomeHeroCard()
+        private static void AddHomeHeroBackdrop(Grid scene, ThemeStyle design, CornerRadius corner)
         {
-            var design = GetThemeStyle(ThemeIds[draftTheme]);
-            var corner = new CornerRadius(design.HeroCorner);
-            var scene = new Grid { MinHeight = 168 };
+            if (design.HeroFill != null)
+            {
+                scene.Children.Add(new Border { Background = design.HeroFill, CornerRadius = corner });
+                return;
+            }
+            var artwork = GalleryAssets.Get(design.Art, false);
+            if (design.MonochromePhoto)
+            {
+                artwork = new FormatConvertedBitmap((BitmapSource)artwork, PixelFormats.Gray8, null, 0);
+                scene.Background = Brushes.Black;
+            }
             scene.Children.Add(new Border
             {
                 CornerRadius = corner,
-                Background = new ImageBrush(GalleryAssets.Get(design.Art, false))
+                Background = new ImageBrush(artwork)
                 {
                     Stretch = Stretch.UniformToFill,
                     AlignmentX = AlignmentX.Right,
-                    AlignmentY = AlignmentY.Center
+                    AlignmentY = AlignmentY.Center,
+                    Opacity = design.MonochromePhoto ? 0.74 : 1
                 }
             });
+            if (design.MonochromePhoto) return;
             var tone = design.Scrim;
             var shade = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 0) };
             shade.GradientStops.Add(new GradientStop(tone, 0));
@@ -184,9 +239,15 @@ namespace LarpLauncher
             shade.GradientStops.Add(new GradientStop(Color.FromArgb(72, tone.R, tone.G, tone.B), 0.83));
             shade.GradientStops.Add(new GradientStop(Color.FromArgb(22, tone.R, tone.G, tone.B), 1));
             scene.Children.Add(new Border { Background = shade, CornerRadius = corner });
+        }
 
+        private Border HomeHeroCard()
+        {
+            var design = GetThemeStyle(ThemeIds[draftTheme]);
+            var scene = new Grid { MinHeight = 168 };
+            AddHomeHeroBackdrop(scene, design, new CornerRadius(design.HeroCorner));
             var copy = new StackPanel { Margin = new Thickness(24, 22, 22, 21), VerticalAlignment = VerticalAlignment.Center };
-            var title = HomeText("Grand Theft Auto VI", 34, "Text", true);
+            var title = HomeText(design.DisplayTitle, 34, "Text", true);
             title.Foreground = new SolidColorBrush(design.TitleInk);
             title.FontFamily = new FontFamily(design.DisplayFont);
             title.FontWeight = design.DisplayWeight;

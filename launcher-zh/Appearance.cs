@@ -43,21 +43,29 @@ namespace LarpLauncher
             "060708 101214 171A1E 1E2228 1E2326 2C3338 495359 F2F5F3 849188 76B900 9EE822 18260E 8AD600 071000 34D399 FB7185 121A10 2E4514 76B900 86D100".Split(' '),
             "121314 181818 1F2024 282D36 2F3540 657188 8290A9 FFFFFF CCCCCC 0070D1 53B1FF 112F4C 9DCFFF FFFFFF 84DCBA FFB0BA 10243C 254B78 0070D1 0064B7".Split(' '),
             "181818 222222 303030 393939 303030 797979 929292 FFFFFF B6B6B6 DA291C FFA8A1 432320 FF978F FFFFFF 95D8B1 FFB3C0 24191D 65312E DA291C B01E0A".Split(' '),
-            "F5F5F5 FFFFFF FFFFFF EBEBEB E0E0E0 7A7A7A 767676 000000 616161 000000 036D9E E7F0F4 057DBC FFFFFF 2C634B 9C3241 E0E0E0 507B91 000000 252525".Split(' ')
+            "F5F5F5 FFFFFF FFFFFF EBEBEB E0E0E0 7A7A7A 767676 000000 616161 000000 036D9E E7F0F4 057DBC FFFFFF 2C634B 9C3241 E0E0E0 507B91 000000 252525".Split(' '),
+            "F9F8F8 FFFFFF EBF2F9 E0E9F7 E1E6EE 828FA8 7788A2 1E232C 575757 386BD8 2554A4 E0EAFB 4176E6 FFFFFF 27654D 9E314A BECFEA 9EB9E7 4176E6 2F5EC1".Split(' '),
+            "F6F9FC FFFFFF FFFFFF F0EFFF E3E8EE 8298B2 71839D 0D253D 54647C 533AFD 4434D4 EFEBFF 533AFD FFFFFF 226453 9F3051 E2DBFE AE9DF7 533AFD 4434D4".Split(' '),
+            "000000 0A0A0A 131313 252525 3A3A3F 707075 8B8B91 FFFFFF CACAD2 F0F0FA FFFFFF 252527 F0F0FA 000000 A5E2B3 FFA9AC 000000 55555A F0F0FA 252525".Split(' '),
+            "0B0E11 1E2329 2B3139 343B44 2B3139 707A8A 828D9D EAECEF A9B1BD FCD535 FCD535 363120 FCD535 181A20 57E0AD FF9AA7 181A20 665930 FCD535 F0B90B".Split(' '),
+            "F5F5F7 FFFFFF FAFAFC EDEDF2 E0E0E0 8A8A92 7D7D87 1D1D1F 55555B 0066CC 005BB6 E6F0FD 0071E3 FFFFFF 26724A 9F344A F5F5F7 C1D4E9 1D1D1F 005BB6".Split(' '),
+            "141415 2E3035 2E3035 3A3F47 2D2F33 737D8F 8590A3 F0F2F5 ADB5C4 00B24B 86BEFF 233653 68AFFF 071A10 67E4A1 FF9CA8 20242A 1D58A2 00B24B 22C469".Split(' ')
         };
         private const int DefaultTheme = 9;
         private static readonly string[] ThemeNames={
             UiText.T("海盐"),UiText.T("深海"),UiText.T("暮色"),UiText.T("雾白"),UiText.T("石墨"),UiText.T("琥珀"),
             UiText.T("蓝图"),UiText.T("苔林"),UiText.T("星紫"),"Linear","Raycast","NVIDIA",
-            "PlayStation","Ferrari","WIRED"
+            "PlayStation","Ferrari","WIRED","DeepSeek","Stripe","SpaceX","Binance","Apple","1win"
         };
         private static readonly string[] ThemeKinds={
             UiText.T("浅色"),UiText.T("深色"),UiText.T("暖调深色"),UiText.T("中性浅色"),UiText.T("中性深色"),UiText.T("暖调浅色"),
             UiText.T("冷调浅色"),UiText.T("森林深色"),UiText.T("冷调深色"),EditorField.L("靛紫深色","Indigo dark"),EditorField.L("黑白单色","Monochrome"),EditorField.L("性能绿","Green dark"),
-            EditorField.L("深黑 · 亮蓝","Black and blue"),EditorField.L("炭灰 · 竞速红","Charcoal and red"),EditorField.L("黑白 · 蓝墨","Paper and blue ink")
+            EditorField.L("深黑 · 亮蓝","Black and blue"),EditorField.L("炭灰 · 竞速红","Charcoal and red"),EditorField.L("黑白 · 蓝墨","Paper and blue ink"),
+            EditorField.L("浅蓝玻璃","Frosted blue"),EditorField.L("靛紫渐变","Indigo gradient"),EditorField.L("纯黑 · 白描边","Black and white"),
+            EditorField.L("深灰 · 明黄","Charcoal and yellow"),EditorField.L("珍珠白 · 蓝","Pearl and blue"),EditorField.L("深灰 · 蓝绿","Charcoal, blue and green")
         };
-        private static readonly string[] ThemeIds={"salt","deep","dusk","mist","graphite","amber","blueprint","grove","violet","obsidian","raycast","nvidia","playstation","ferrari","wired"};
-        private static readonly bool[] LightTheme={true,false,false,true,false,true,true,false,false,false,false,false,false,false,true};
+        private static readonly string[] ThemeIds={"salt","deep","dusk","mist","graphite","amber","blueprint","grove","violet","obsidian","raycast","nvidia","playstation","ferrari","wired","deepseek","stripe","spacex","binance","apple","1win"};
+        private static readonly bool[] LightTheme={true,false,false,true,false,true,true,false,false,false,false,false,false,false,true,true,true,false,false,true,false};
 
         [DllImport("dwmapi.dll", PreserveSig = true)]
         private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
@@ -214,6 +222,9 @@ namespace LarpLauncher
                 Resources["ButtonCorner"] = new CornerRadius(design.ButtonCorner);
                 Resources["PrimaryCorner"] = new CornerRadius(design.PrimaryCorner);
                 Resources["PrimaryInnerCorner"] = new CornerRadius(Math.Max(0, design.PrimaryCorner - 1));
+                Resources["PrimaryFill"] = design.OutlinePrimary ? Brushes.Transparent : Brush("Accent");
+                Resources["PrimaryText"] = Brush(design.OutlinePrimary ? "Text" : "OnAccent");
+                Resources["PrimaryHoverBorder"] = Brush(design.OutlinePrimary ? "Accent" : "PrimaryHover");
             }
             paintedTheme=draftTheme;paintedLevel=level;
             var colors=ReadingColors(draftTheme,level);
@@ -399,7 +410,7 @@ namespace LarpLauncher
             var palettes=new UniformGrid{Columns=3,Margin=new Thickness(0,9,0,0)};
             palettes.SizeChanged+=delegate(object sender,SizeChangedEventArgs e){int next=e.NewSize.Width<470?2:3;if(palettes.Columns!=next)palettes.Columns=next;};
             paletteButtons=new Button[ThemeNames.Length];chosenMarks=new TextBlock[ThemeNames.Length];
-            int[] order={12,13,14,9,10,11,0,3,5,6,1,4,2,7,8};
+            int[] order={15,16,17,18,19,20,12,13,14,9,10,11,0,3,5,6,1,4,2,7,8};
             foreach(int i in order){
                 int index=i;var b=Button("",delegate{PreviewTheme(index);},"Nav");
                 b.Margin=new Thickness(0,0,6,6);b.HorizontalContentAlignment=HorizontalAlignment.Stretch;b.Padding=new Thickness(8,6,8,5);

@@ -1,3 +1,4 @@
+first_person	picture	First-person view	Available with game build 1.0.2.1. Also adjustable in F10.	live	off|on
 resolution	picture	Output resolution	Final window and image size. Render scale or the upscaling mode determines internal resolution.	restart	5120x1440|3440x1440|3840x2160|2560x1440|1920x1080|1664x936|1280x720
 frame_rate	picture	Frame-rate cap	Target frames rendered per second. Also determines the game's minimum time step.	live	30|40|60
 upscaler	picture	Upscaling technology	Choose NVIDIA DLSS, AMD FSR, or DittoSR when available. Off uses the game's render scale.	reset	off|dlss|fsr|dittosr

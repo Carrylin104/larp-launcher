@@ -24,7 +24,7 @@ namespace LarpLauncher
         public override string ToString() { return Name; }
     }
 
-    internal sealed class SaveLibrary
+    internal sealed partial class SaveLibrary
     {
         internal const string DefaultId = "default";
         internal const string ProfilesFolder = "save-profiles";
@@ -42,11 +42,15 @@ namespace LarpLauncher
         private static readonly string[] StorageDirectories = { "settings", "cloudcache", "cloudpers" };
         private static readonly string[] BlockedStorageExtensions = { ".exe", ".dll", ".bat", ".cmd", ".ps1", ".lnk",
             ".msi", ".vbs", ".js", ".asi", ".scr", ".com" };
-        private readonly string root;
+        private readonly string root, dataRoot;
         private readonly Dictionary<string, string> observed = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, string> processed = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-        public SaveLibrary(string root) { this.root = root; }
+        public SaveLibrary(string root, string dataRoot = null)
+        {
+            this.root = root;
+            this.dataRoot = dataRoot ?? Path.Combine(root, "data");
+        }
 
         public string Inbox { get { return Path.Combine(root, "save-inbox"); } }
         private string Profiles { get { return Path.Combine(root, ProfilesFolder); } }
@@ -60,7 +64,7 @@ namespace LarpLauncher
         public string TitleDirectory(string id)
         {
             if (!IsId(id)) throw new IOException(UiText.T("存档档案编号无效。"));
-            return id == DefaultId ? Path.Combine(root, "data", TitleId) :
+            return id == DefaultId ? Path.Combine(dataRoot, TitleId) :
                 Path.Combine(Profiles, id, "data", TitleId);
         }
 
@@ -71,7 +75,7 @@ namespace LarpLauncher
             string profile = Path.Combine(Profiles, id);
             return Directory.Exists(Profiles) && Unlinked(Profiles) && Directory.Exists(profile) && Unlinked(profile) &&
                 Directory.Exists(Path.Combine(profile, "data")) && Unlinked(Path.Combine(profile, "data")) &&
-                Directory.Exists(title) && Unlinked(title) && File.Exists(Path.Combine(profile, "name.txt")) &&
+                Directory.Exists(title) && Unlinked(title) && File.Exists(Path.Combine(profile, "name.txt")) && Unlinked(Path.Combine(profile, "name.txt")) &&
                 Directory.Exists(Path.Combine(title, "saves")) && Unlinked(Path.Combine(title, "saves")) &&
                 Directory.Exists(Path.Combine(title, "storage")) && Unlinked(Path.Combine(title, "storage"));
         }
@@ -140,11 +144,11 @@ namespace LarpLauncher
             return Publish(FolderFiles(titleDirectory), name, titleDirectory);
         }
 
-        public SaveProfile Import(string input)
+        public SaveProfile Import(string input, string displayName = null)
         {
             string path = Path.GetFullPath(input).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
             if (!Accepts(path) || !Unlinked(path)) throw new IOException(UiText.T("请选择普通存档文件夹或 ZIP。"));
-            string name = Directory.Exists(path) ? Path.GetFileName(path) : Path.GetFileNameWithoutExtension(path);
+            string name = displayName ?? (Directory.Exists(path) ? Path.GetFileName(path) : Path.GetFileNameWithoutExtension(path));
             name = Regex.Replace(name, @"[\r\n\t]+", " ").Trim();
             if (name.Length > 100) name = name.Substring(0, 100);
             if (name.Length == 0) name = "导入的存档";
@@ -200,7 +204,7 @@ namespace LarpLauncher
                 .Select(file => file.Path + ":" + file.Length + ":" + file.Modified.Ticks));
         }
 
-        private SaveProfile Publish(SourceFile[] entries, string name, string backupSource)
+        private static List<SourceFile> ValidatedPayload(SourceFile[] entries, out bool hasStorage)
         {
             var saveRoots = entries.Where(file => file.Path != null && (file.Path.StartsWith(ProviderPath, StringComparison.OrdinalIgnoreCase) ||
                 file.Path.IndexOf("/" + ProviderPath, StringComparison.OrdinalIgnoreCase) >= 0))
@@ -240,13 +244,20 @@ namespace LarpLauncher
                 .Select(file => file.At(file.Path.Substring(storage.Length)))
                 .Where(file => StorageDirectories.Contains(file.Path.Split('/')[0], StringComparer.OrdinalIgnoreCase) &&
                     !BlockedStorageExtensions.Contains(Path.GetExtension(file.Path), StringComparer.OrdinalIgnoreCase)).ToArray();
+            hasStorage = storageFiles.Length > 0;
             payload.AddRange(storageFiles.Select(file => file.At("storage/" + file.Path)));
             if (payload.Select(file => file.Path).Distinct(StringComparer.OrdinalIgnoreCase).Count() != payload.Count)
                 throw new IOException(UiText.T("存档包里有重复的容器文件。"));
             if (payload.Count > MaxFiles || payload.Any(file => file.Length < 0 || file.Length > MaxPayload) ||
                 payload.Sum(file => file.Length) > MaxPayload)
                 throw new IOException(UiText.T("存档包超出可导入的大小。"));
+            return payload;
+        }
 
+        private SaveProfile Publish(SourceFile[] entries, string name, string backupSource, bool automatic = false)
+        {
+            bool hasStorage;
+            var payload = ValidatedPayload(entries, out hasStorage);
             Directory.CreateDirectory(Profiles);
             if (!Unlinked(Profiles)) throw new IOException(UiText.T("存档库目录含链接。"));
             string staging = Path.Combine(Profiles, ".import-" + Guid.NewGuid().ToString("N"));
@@ -259,7 +270,7 @@ namespace LarpLauncher
                 string target = Path.Combine(Profiles, id);
                 string storagePath = Path.Combine(title, "storage");
                 foreach (string folder in StorageDirectories) Directory.CreateDirectory(Path.Combine(storagePath, folder));
-                if (storageFiles.Length == 0)
+                if (!hasStorage)
                 {
                     string local = Path.Combine(TitleDirectory(DefaultId), "storage", "settings", "settings.xml");
                     if (File.Exists(local) && Unlinked(local))
@@ -269,6 +280,7 @@ namespace LarpLauncher
                 if (File.Exists(originalSettings) && Unlinked(originalSettings))
                     File.WriteAllText(Path.Combine(title, "settings.ini"), GameFiles.ReadText(originalSettings), Utf8);
                 File.WriteAllText(Path.Combine(staging, "name.txt"), name, Utf8);
+                if (automatic) File.WriteAllText(Path.Combine(staging, AutoBackupMark), "", Utf8);
                 try { Directory.Move(staging, target); }
                 catch (IOException) { if (!Ready(id)) throw; }
                 return ReadProfile(id);

@@ -190,7 +190,26 @@ namespace LarpLauncher
                 controls.Children.Add(button);
             }
             library.Children.Add(controls);
+            AddSaveActions(library);
             panel.Children.Add(Card(library, new Thickness(16), new Thickness(0, 0, 7, 12)));
+
+            var bundled = new StackPanel();
+            bundled.Children.Add(Text(UiText.T("100%存档"), 16, "AccentInk", true));
+            var storySummary = HomeText(UiText.T("原包标注为剧情通关档，包含金钱、车辆和武器。"), 13, "Text");
+            storySummary.Margin = new Thickness(0, 7, 0, 5);
+            bundled.Children.Add(storySummary);
+            var storyInstructions = HomeText(UiText.T("导入后会出现独立档案。在上方选中「100%存档」，再点「使用选中存档」，下次启动游戏就会读取。"), 13, "Muted");
+            bundled.Children.Add(storyInstructions);
+            var storyBackup = HomeText(UiText.T("切换前可点「备份当前存档」。要恢复之前的进度，选回「本机原存档」或相应的备份档案。"), 13, "Muted");
+            storyBackup.Margin = new Thickness(0, 4, 0, 10);
+            bundled.Children.Add(storyBackup);
+            var importStory = Button(UiText.T("导入100%存档"), delegate
+            {
+                if (!saveBusy) ImportSaves(new[] { Extras.VerifiedStory() }, UiText.T("100%存档"));
+            });
+            importStory.HorizontalAlignment = HorizontalAlignment.Left;
+            bundled.Children.Add(importStory);
+            panel.Children.Add(Card(bundled, new Thickness(16), new Thickness(0, 0, 7, 12)));
 
             var imports = new StackPanel();
             imports.Children.Add(Text(UiText.T("导入别人的存档"), 16, "AccentInk", true));
@@ -212,7 +231,7 @@ namespace LarpLauncher
             saveStatus.TextWrapping = TextWrapping.Wrap;
             imports.Children.Add(saveStatus);
             panel.Children.Add(Card(imports, new Thickness(16), new Thickness(0, 0, 7, 12)));
-            savePicker.SelectionChanged += delegate { RefreshSaveControls(); };
+            savePicker.SelectionChanged += delegate { RefreshSaveControls(); ReadSaveInfo(); };
             FillSaveList(null);
             return Scroll(panel);
         }
@@ -244,12 +263,13 @@ namespace LarpLauncher
             saveStatus.Text = saveMessage;
             saveStatus.Foreground = Brush(saveMessageError ? "Error" : "Muted");
             saveStatus.Visibility = String.IsNullOrEmpty(saveMessage) ? Visibility.Collapsed : Visibility.Visible;
+            UpdateSaveActions();
         }
 
         private void UseSave()
         {
             var profile = savePicker.SelectedItem as SaveProfile;
-            if (profile == null) return;
+            if (profile == null || saveBusy) return;
             RequireIdle();
             if (pending.Count != 0) throw new IOException(UiText.T("请先保存画面设置，或重新读取后再切换档案。"));
             game.SelectSaveProfile(profile.Id);
@@ -267,7 +287,7 @@ namespace LarpLauncher
             if (dialog.ShowDialog(this) == true) ImportSaves(dialog.FileNames);
         }
 
-        private async void ImportSaves(string[] paths)
+        private async void ImportSaves(string[] paths, string displayName = null)
         {
             if (saveBusy) return;
             SelectTab(SavesTab);
@@ -280,7 +300,7 @@ namespace LarpLauncher
                 {
                     try
                     {
-                        var profile = game.Saves.Import(path);
+                        var profile = game.Saves.Import(path, displayName);
                         last = profile.Id;
                         results.Add(UiText.T("已导入「") + profile.Name + "」");
                     }

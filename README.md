@@ -1,78 +1,9 @@
-# Larp 启动器 · 简体中文 Windows Launcher
+# Larp-Darner 双运行库版 v0.25.4
 
-这是 Carrylin104 制作的 Windows x64 社区启动器，面向已经在 Windows 上使用 Larp 的玩家。它把启动游戏、调整画面、查看运行库版本、切换存档和排查闪退放进同一个中文界面。
+在 Windows 启动器左上角切换 Larp 和 Darner，可以管理各自的运行库、画质、存档与日志。Darner 分组使用 v2026.12.08.01 的 F1 设置表。画质预设会保留单独选定的帧生成倍率和限帧。
 
-[下载 Windows x64 免安装包](https://github.com/Carrylin104/larp-launcher/releases/download/v2.0/larp-launcher-zh-v2.0-win-x64.zip) · [发行说明与 SHA-256 校验文件](https://github.com/Carrylin104/larp-launcher/releases/tag/v2.0) · [详细指南与源码](launcher-zh/)
+[下载 Windows x64 免安装包](dist/larp-darner-dual-runtime-v0.25.4-win-x64.zip?raw=true) · [下载源码包](dist/larp-darner-dual-runtime-v0.25.4-source.zip?raw=true) · [SHA-256 校验](dist/SHA256SUMS.txt)
 
-> 启动器可单独打开，不用编译。启动游戏另需配置好 Larp 运行库，并准备自己的本地游戏文件；免安装包不包含游戏、运行库、存档或个人配置。
+完整解压免安装包后打开 `Larp-Darner 双运行库版.exe`，并保留同目录下的两份 PowerShell 适配脚本。切到 Darner 后，在「版本管理」选择游戏目录，再下载或导入官方 Darner。免安装包仅包含启动器及配套文件。
 
-## 能做什么
-
-| 页面 | 常见用途 |
-| --- | --- |
-| 首页 | 查看本机硬件；从 Series X／S 的画质、性能四档预设中选一个起点。 |
-| 画面设置 / 高级画面设置 | 调整输出分辨率、超分、帧生成和纹理等选项，也能调整手柄按键提示。高级选项是否可用取决于运行库和硬件。 |
-| 版本管理 | 浏览 LarpCity 的官方正式版、预发布版和源码标签；对照本机版本。受支持的 Windows NVIDIA 稳定版可以另外手动下载、校验和切换。 |
-| 存档管理 | 导入 ZIP 或文件夹、备份当前存档、切换已导入的存档，或恢复原存档。 |
-| 日志与目录 | 检查启动日志和崩溃记录；运行库提供兼容的性能日志时，可查看原生 FPS、帧间隔和 P99 帧时间。 |
-| 个性化 | 切换简体中文或 English、切换主题、设置背景图和面板透明度。 |
-
-## 下载和第一次启动
-
-**先打开看看：** 在 [Release](https://github.com/Carrylin104/larp-launcher/releases/tag/v2.0) 的 Assets 里下载 `larp-launcher-zh-v2.0-win-x64.zip`，不要误下 GitHub 自动生成的 `Source code`。在安装了 .NET Framework 4.8 的 Windows x64 上，完整解压 ZIP，再双击 `Larp 启动器.exe`。保留同目录下两份 `Larp.Home.v017.*.ps1`。
-
-**要启动游戏：**
-
-1. 按 [Larp 上游设置指南](https://github.com/larpcity/larp/blob/main/docs/setup-and-quickstart.md) 配置运行库，并准备本地游戏目录。
-2. 关闭游戏和旧启动器。把新版 EXE 和两份适配脚本复制到已配置的 **Larp 根目录**，和 `bin` 文件夹同级。保留原有的 `bin/launch.ps1`。如果覆盖旧版启动器，建议先备份旧 EXE。
-3. 打开启动器，点「选择游戏目录」，按界面提示选择游戏目录里的 `game_scarlett_master.exe`。Larp 根目录和游戏目录不是同一个概念：前者放启动器和运行库，后者放游戏文件。
-4. 在首页选一个预设，或在「画面设置」手动调整并保存，再点「启动游戏」。首次加载比较久时，先到「日志与目录」看运行库是否仍在编译或加载。
-
-## 常用功能怎么用
-
-### 切换启动器语言
-
-在「个性化 → 界面语言」点 English；切回时在 Appearance 点「简体中文」。切换后启动器会重新打开并记住选择，不改游戏内语言。切换前请先保存未保存的设置。
-
-
-### 选画质或性能预设
-
-首页四张卡分别是 **Series X 画质、Series X 性能、Series S 画质、Series S 性能**。想先看清晰度就选画质档，遇到卡顿可在同一个 Series 模式下换性能档，再到同一场景对比。预设主要调整内部渲染比例、超分档位或纹理相关设置；不会替你改输出分辨率、帧率上限或插帧开关。选择 X 或 S 会明确指定对应启动模式，不用先去游戏内改 F10 设置。
-
-预设是调试起点，不保证固定帧率。要判断是否更流畅，建议先关帧生成，在同一场景对比原生 FPS 和帧时间，再决定要不要打开插帧。
-
-### 查官方版本和历史记录
-
-1. 打开「版本管理」→「检查官方更新」。这查的是 **LarpCity 运行库**，不是本启动器的新版本。
-2. 在列表里筛选正式版、预发布版（RC）、仅源码标签或提供 Windows NVIDIA 包的版本。仅源码标签没有可通过启动器安装的运行库。
-3. 本机版本识别失败也能看完整公开列表。知道自己用的是哪版时，选中对应记录作为比较基准，再看稳定版是否更新。
-4. 查询本身不会下载、安装或切换。确实要更换受支持的运行库时，先退出游戏，再使用版本管理里的下载和切换功能；若新版不合适，可查看「恢复上一版」。
-
-想升级 **启动器本身**，去 [本仓库 Releases](https://github.com/Carrylin104/larp-launcher/releases) 下载新的 Windows ZIP。
-
-### 导入、备份和恢复存档
-
-1. 在「存档管理」把兼容的 ZIP 或文件夹拖入页面，也可以把文件复制到 `save-inbox`。导入只会把存档加入列表，不会自动切换当前进度。
-2. 退出游戏后，先点「备份当前存档」保存现有进度。选中导入的存档，点「使用选中存档」，然后重新启动游戏。
-3. 想回到原进度时，退出游戏后按界面选回原存档。手动整理存档时保留原目录层级，不要只复制最里面的文件。
-
-### 查帧率、卡顿和闪退
-
-打开「日志与目录」查看最近一次的启动日志和崩溃记录。支持的运行库写出场景性能日志后，才会显示原生 FPS 和帧时间；没有日志不等于 0 FPS。P99 帧时间用来观察较慢的那部分帧，数值越高，越值得检查是否有偶发卡顿。屏幕上经过插帧的显示帧率不要和日志里的原生 FPS 直接相比。
-
-## 常见问题
-
-| 遇到的问题 | 先检查什么 |
-| --- | --- |
-| 下载后只有源码，没有 EXE | 回到发行页的 Assets，下载名字含 `win-x64.zip` 的包。 |
-| 启动器能打开，游戏打不开 | 确认 EXE 和两份 `.ps1` 都在 Larp 根目录，`bin/launch.ps1` 仍在原处，游戏路径选对了；再看启动日志。 |
-| 找不到刚导入的进度 | 导入后还需退出游戏并点「使用选中存档」。 |
-| 手柄图标不对 | 启动游戏前唤醒手柄，或手动选择 Xbox／PlayStation 按键提示。 |
-| 官方版本查不到 | 确认能访问 [LarpCity 官方 Releases](https://github.com/larpcity/larp/releases)；也可先用网页查看。查询失败不会修改已装版本。 |
-| 画面帧率高但转镜头还是顿 | 先用相同场景比较原生 FPS 和 P99，不要只看插帧后的显示帧率。 |
-
-## 校验、源码和反馈
-
-- **校验下载：** 在 PowerShell 运行 `Get-FileHash .\larp-launcher-zh-v2.0-win-x64.zip -Algorithm SHA256`，与发行页的 `SHA256SUMS.txt` 比对。
-- **源码与构建：** 见 [`launcher-zh/`](launcher-zh/)、[更新日志](launcher-zh/CHANGELOG.md) 和 [许可证](LICENSE)。旧版界面可参考 [v0.1.0 截图](https://github.com/Carrylin104/larp-launcher/releases/download/v0.1.0/launcher-version-management.png)。
-- **问题反馈：** 到 [Issues](https://github.com/Carrylin104/larp-launcher/issues) 留下启动器版本、Larp 运行库版本、Windows 版本、显卡、复现步骤和相关日志片段。请先遮住个人路径、用户名和其他私密信息，不要上传游戏文件或存档。
+[使用指南和构建说明](launcher-zh/README.md) · [Larp v0.25.0 基座](https://github.com/Carrylin104/larp-launcher/tree/v0.25.0)

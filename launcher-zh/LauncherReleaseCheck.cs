@@ -37,7 +37,6 @@ namespace LarpLauncher
     {
         private const string Repository = "Carrylin104/larp-launcher";
         internal const string Project = "https://github.com/" + Repository + "/releases";
-        internal const string TrackedBase = "v0.25.0";
 
         internal static LauncherRelease LatestStable()
         {
@@ -93,8 +92,9 @@ namespace LarpLauncher
 
         internal static bool IsNew(string tag, string acknowledged)
         {
+            var installed = Number(LauncherWindow.LauncherVersion);
             var version = Number(tag);
-            return version != null && version > Number(TrackedBase) && version > (Number(acknowledged) ?? Number(TrackedBase));
+            return version != null && version > installed && version > (Number(acknowledged) ?? installed);
         }
 
         internal static string ReleasePage(string tag)
@@ -318,9 +318,10 @@ namespace LarpLauncher
             bool installable = offered && latestLauncherRelease != null && latestLauncherRelease.Asset != null;
             if (offered && latestLauncherRelease != null && !installable)
                 summary += "\n" + EditorField.L("此发布没有可校验的 Windows x64 安装 ZIP。", "This release has no verifiable Windows x64 ZIP.");
-            launcherReleaseDetails.Text = checkingLauncherRelease ? EditorField.L("正在同步 GitHub 发布…", "Checking GitHub releases…")
+            string status = checkingLauncherRelease ? EditorField.L("正在同步 GitHub 发布…", "Checking GitHub releases…")
                 : launcherReleaseMessage != null ? launcherReleaseMessage + (latestLauncherTag == null ? "" : "\n" +
                     EditorField.L("上次同步：", "Last successful check: ") + latestLauncherTag) : summary;
+            launcherReleaseDetails.Text = EditorField.L("本机版本 ", "Installed version ") + LauncherVersion + "\n" + status;
             launcherReleaseDetails.Foreground = Brush(launcherReleaseError ? "Error" : unread ? "AccentInk" : "Muted");
             launcherReleaseRefresh.IsEnabled = !checkingLauncherRelease && !launcherUpdateInProgress;
             launcherReleaseInstall.IsEnabled = installable && !checkingLauncherRelease && !updating && !busy;
@@ -351,14 +352,15 @@ namespace LarpLauncher
         private async void InstallLauncherRelease()
         {
             var release = latestLauncherRelease;
-            if (release == null || release.Asset == null || checkingLauncherRelease || updating) return;
+            if (release == null || release.Asset == null || checkingLauncherRelease || updating ||
+                !LauncherReleaseCheck.IsNew(release.Tag, null)) return;
             bool started = false;
             try
             {
                 RequireLauncherSwitchReady();
                 if (!ConfirmAction(EditorField.L("安装 GitHub 正式版 ", "Install the GitHub stable release ") + release.Tag +
-                    EditorField.L("？将备份当前融合版与被替换的适配脚本，完成后自动重启。可通过同目录的 Larp-Launcher-Restore.exe 回退。",
-                        "? The current fusion build and replaced adapters will be backed up. The launcher restarts after installation. Use Larp-Launcher-Restore.exe to revert."))) return;
+                    EditorField.L("？将备份当前启动器与被替换的适配脚本，完成后自动重启。可通过同目录的 Larp-Launcher-Restore.exe 回退。",
+                        "? The current launcher and replaced adapters will be backed up. The launcher restarts after installation. Use Larp-Launcher-Restore.exe to revert."))) return;
                 started = launcherUpdateInProgress = updating = true;
                 launcherUpdateFraction = 0;
                 launcherReleaseError = false;

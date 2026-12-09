@@ -4,6 +4,12 @@
 
 [项目主页](https://github.com/Carrylin104/larp-launcher) · [发布历史](https://github.com/Carrylin104/larp-launcher/releases) · [Larp 上游指南](https://github.com/larpcity/larp/blob/main/docs/setup-and-quickstart.md)
 
+## v0.27.0
+
+- 首页提供启动准备和预检。顶栏显示游戏目录、运行库与启动状态。
+- 运行面板显示当前会话的原生 FPS、P99 与显存状态，并按窗口宽度停靠或展开。页面和面板动效遵循 Windows 动画设置。
+- 「版本管理 → GitHub 启动器更新」会提醒高于本机版本的正式发布。可在启动器内下载、校验并安装，更新前自动备份上一版，可从版本管理或同目录的 `Larp-Launcher-Restore.exe` 回退。
+
 ## v0.26.0 的帧时间保护
 
 在「画面设置」勾选「自动调整显存预算」。显存持续吃紧且原生慢帧增加时，启动器会在下一次匹配的启动中传入一次预算。官方 Windows NVIDIA v1.3.0 在启动时读取预算。关闭开关会取消待应用预算，切换运行库或调整画质也会使待应用预算失效。运行库确认后，帧率历史会标记该场次。
@@ -116,10 +122,10 @@
 
 ## 校验与构建
 
-Windows x64 免安装包文件名为 `Larp-0.26.0-for-1.3.0-win-x64.zip`，源码包为 `Larp-0.26.0-for-1.3.0-source.zip`。可用同目录下的 `SHA256SUMS.txt` 校验文件。
+Windows x64 免安装包文件名为 `larp-launcher-zh-v0.27.0-win-x64.zip`，源码包为 `v0.27.0-source.zip`。可用同目录下的 `SHA256SUMS.txt` 校验文件。
 
 ```powershell
-Get-FileHash .\Larp-0.26.0-for-1.3.0-win-x64.zip, .\Larp-0.26.0-for-1.3.0-source.zip -Algorithm SHA256
+Get-FileHash .\larp-launcher-zh-v0.27.0-win-x64.zip, .\v0.27.0-source.zip -Algorithm SHA256
 ```
 
 在安装了 .NET Framework 4.8 的 64 位 Windows 上，从本仓库的 `launcher-zh` 目录运行。

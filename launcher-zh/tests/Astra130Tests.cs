@@ -166,29 +166,45 @@ internal static class Astra130Tests{
          typeof(LauncherWindow).GetMethod("SelectTab",instancePrivate).Invoke(window,new object[] { versions });
          var badge = (System.Windows.Controls.Button)field("launcherReleaseBadge");
          var releaseDetails = (System.Windows.Controls.TextBlock)field("launcherReleaseDetails");
+         var installRelease = (System.Windows.Controls.Button)field("launcherReleaseInstall");
          var applyRelease = typeof(LauncherWindow).GetMethod("ApplyLauncherRelease", instancePrivate);
          var claimNotice = typeof(LauncherWindow).GetMethod("ClaimLauncherNotice", instancePrivate);
          var saveReleasePreference = typeof(LauncherWindow).GetMethod("SaveLauncherReleasePreference", instancePrivate);
+         var latestRelease = typeof(LauncherWindow).GetField("latestLauncherRelease", instancePrivate);
+         Action<string> applyReleaseWithAsset = tag =>
+         {
+             string archiveName = "larp-launcher-zh-" + tag + "-win-x64.zip";
+             var url = new Uri(LauncherReleaseCheck.Project + "/download/" + tag + "/" + archiveName);
+             latestRelease.SetValue(window, new LauncherRelease(tag, new LauncherReleaseAsset(archiveName, new string('a', 64), url, 1)));
+             applyRelease.Invoke(window, new object[] { tag, false });
+         };
          Check(LauncherReleaseCheck.Parse("{\"tag_name\":\"v0.25.0\",\"draft\":false,\"prerelease\":false}") == "v0.25.0",
              "GitHub stable launcher release payload parsed");
          Reject(() => LauncherReleaseCheck.Parse("{\"tag_name\":\"v0.29.0\",\"draft\":true}"), "draft launcher release rejected");
          Reject(() => LauncherReleaseCheck.Parse("{\"tag_name\":\"v0.29.0\",\"prerelease\":true}"), "preview launcher release rejected");
-         applyRelease.Invoke(window, new object[] { "v0.25.0", false });
-         Check(badge.Visibility == System.Windows.Visibility.Collapsed && releaseDetails.Text.Contains("v0.25.0"),
-             "tracked stable baseline stays quiet while the current GitHub release is visible");
-         applyRelease.Invoke(window, new object[] { "v0.26.0", false });
-         Check(badge.Visibility == System.Windows.Visibility.Visible && badge.Content.ToString().Contains("v0.26.0"),
-             "new upstream stable release is shown even when its number is below the local fusion build");
-         Check((bool)claimNotice.Invoke(window, new object[] { "v0.26.0" }), "first release notice is recorded");
+         applyReleaseWithAsset("v0.26.0");
+         Check(badge.Visibility == System.Windows.Visibility.Collapsed && installRelease.Visibility == System.Windows.Visibility.Collapsed &&
+             releaseDetails.Text.Contains("v0.26.0") && releaseDetails.Text.Contains(LauncherWindow.LauncherVersion),
+             "older GitHub release is displayed without a notice or install action");
+         applyReleaseWithAsset(LauncherWindow.LauncherVersion);
+         Check(badge.Visibility == System.Windows.Visibility.Collapsed && installRelease.Visibility == System.Windows.Visibility.Collapsed &&
+             !(bool)claimNotice.Invoke(window, new object[] { LauncherWindow.LauncherVersion }),
+             "the installed version cannot notify or offer reinstallation");
+         applyReleaseWithAsset("v0.28.0");
+         Check(badge.Visibility == System.Windows.Visibility.Visible && badge.Content.ToString().Contains("v0.28.0") &&
+             installRelease.Visibility == System.Windows.Visibility.Visible,
+             "a newer stable release shows the notice and in-app install action");
+         Check((bool)claimNotice.Invoke(window, new object[] { "v0.28.0" }), "first release notice is recorded");
          typeof(LauncherWindow).GetField("launcherNotifiedTag", instancePrivate).SetValue(window, null);
-         Check(!(bool)claimNotice.Invoke(window, new object[] { "v0.26.0" }), "recorded release does not notify twice across app sessions");
+         Check(!(bool)claimNotice.Invoke(window, new object[] { "v0.28.0" }), "recorded release does not notify twice across app sessions");
          saveReleasePreference.Invoke(window, new object[] { "launcher_release_notifications", "0" });
-         Check(!(bool)claimNotice.Invoke(window, new object[] { "v0.27.0" }), "automatic release notice respects the opt-out");
+         Check(!(bool)claimNotice.Invoke(window, new object[] { "v0.29.0" }), "automatic release notice respects the opt-out");
          typeof(LauncherWindow).GetMethod("MarkLauncherReleaseRead", instancePrivate).Invoke(window, null);
-         applyRelease.Invoke(window, new object[] { "v0.26.0", false });
-         Check(badge.Visibility == System.Windows.Visibility.Collapsed && releaseDetails.Text.Contains("v0.26.0") &&
-             new GameFiles(root).DesktopPreferences().GetEntry("launcher_read_release") == "v0.26.0",
-             "reading an update clears the badge and preserves the release link");
+         applyReleaseWithAsset("v0.28.0");
+         Check(badge.Visibility == System.Windows.Visibility.Collapsed && releaseDetails.Text.Contains("v0.28.0") &&
+             installRelease.Visibility == System.Windows.Visibility.Visible &&
+             new GameFiles(root).DesktopPreferences().GetEntry("launcher_read_release") == "v0.28.0",
+             "reading an update clears the badge and preserves the install action");
          Check(LauncherReleaseCheck.ReleasePage("v0.26.0") == LauncherReleaseCheck.Project + "/tag/v0.26.0",
              "release action uses the pinned GitHub repository");
          var versionsButton = (System.Windows.Controls.Button)typeof(LauncherWindow).GetField("restoreUpdate",instancePrivate).GetValue(window);

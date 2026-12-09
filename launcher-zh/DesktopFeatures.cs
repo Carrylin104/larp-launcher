@@ -225,17 +225,27 @@ namespace LarpLauncher
             }
             else if (behavior == "tray")
             {
-                if (trayIcon == null)
-                {
-                    trayIcon = new System.Windows.Forms.NotifyIcon { Text = "Larp Launcher" };
-                    windowIcon = System.Drawing.Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
-                    trayIcon.Icon = windowIcon ?? System.Drawing.SystemIcons.Application;
-                    trayIcon.MouseClick += delegate { Dispatcher.BeginInvoke(new Action(RestoreAfterGame)); };
-                }
+                EnsureLauncherTray();
                 trayIcon.Visible = true;
                 autoHidden = true;
                 Hide();
             }
+        }
+
+        private void EnsureLauncherTray()
+        {
+            if (trayIcon != null) return;
+            windowIcon = System.Drawing.Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
+            trayIcon = new System.Windows.Forms.NotifyIcon { Text = "Larp Launcher", Icon = windowIcon ?? System.Drawing.SystemIcons.Application };
+            trayIcon.MouseClick += delegate
+            {
+                Dispatcher.BeginInvoke(new Action(delegate
+                {
+                    if (autoHidden || autoMinimized) RestoreAfterGame();
+                    else if (WindowState == WindowState.Minimized) { WindowState = WindowState.Normal; Activate(); }
+                }));
+            };
+            trayIcon.BalloonTipClicked += delegate { Dispatcher.BeginInvoke(new Action(() => Try(OpenLauncherRelease))); };
         }
 
         private void RestoreAfterGame()

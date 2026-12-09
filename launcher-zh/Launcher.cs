@@ -17,8 +17,8 @@ using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Threading;
 
-[assembly: AssemblyFileVersion("0.27.0.1")]
-[assembly: AssemblyInformationalVersion("0.27.0-fusion.1+larp1.3.0")]
+[assembly: AssemblyFileVersion("0.27.0.2")]
+[assembly: AssemblyInformationalVersion("0.27.0-fusion.2+larp1.3.0")]
 
 namespace LarpLauncher
 {
@@ -78,7 +78,7 @@ namespace LarpLauncher
         private TextBlock installedRuntime, runtimeDetails, rollbackNotice, updateDetails;
         private Button importUpdate, applyUpdate, restoreUpdate, homeRestoreUpdate;
         private string rollbackFingerprint, rollbackLabel, rollbackError;
-        private const string LauncherVersion = "v0.27.0-fusion.1";
+        private const string LauncherVersion = "v0.27.0-fusion.2";
         private const double DefaultWindowWidth = 1400;
         private int tab;
         private TextBlock optionCount;
@@ -117,7 +117,8 @@ namespace LarpLauncher
             heartbeat = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.6) };
             heartbeat.Tick += delegate { Tick(); };
             heartbeat.Start();
-            Closed += delegate { heartbeat.Stop(); DisposeTray(); if(directoryCheck!=null)directoryCheck.Cancel(); if(directoryDownloadCts!=null)directoryDownloadCts.Cancel(); };
+            Closed += delegate { heartbeat.Stop(); StopLauncherReleaseChecks(); DisposeTray(); if(directoryCheck!=null)directoryCheck.Cancel(); if(directoryDownloadCts!=null)directoryDownloadCts.Cancel(); };
+            ContentRendered += delegate { StartLauncherReleaseChecks(); };
             if (request != null) ContentRendered += delegate
             {
                 if (request == null) return;
@@ -510,6 +511,8 @@ namespace LarpLauncher
             content.Children.Clear();
             unlock = null;
             installedRuntime = null;
+            launcherReleaseDetails = null;
+            launcherReleaseOpen = launcherReleaseRead = launcherReleaseRefresh = null;
             homeRestoreUpdate = null;
             setupGuide = null;
             officialPicker = null;
@@ -988,9 +991,9 @@ namespace LarpLauncher
             current.Children.Add(restoreUpdate);
             var launcherTools = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
             AddTool(launcherTools, EditorField.L("高版本兼容模式", "Newer-runtime compatibility"), ToggleRuntimeCompatibility);
-            AddTool(launcherTools, EditorField.L("检查启动器更新", "Check for launcher updates"), CheckLauncherRelease);
             current.Children.Add(launcherTools);
             panel.Children.Add(Card(current, new Thickness(16), new Thickness(0, 0, 7, 12)));
+            panel.Children.Add(LauncherReleasePane());
 
             var source = new StackPanel();
             source.Children.Add(Text(UiText.T("导入更新包"), 18, "Text", true));

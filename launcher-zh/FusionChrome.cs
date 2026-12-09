@@ -90,6 +90,9 @@ namespace LarpLauncher
             AutomationProperties.SetAutomationId(monitorToggle, "FusionMonitorToggle");
             DockPanel.SetDock(monitorToggle, Dock.Right);
             title.Children.Add(monitorToggle);
+            var release = LauncherReleaseBadge();
+            DockPanel.SetDock(release, Dock.Right);
+            title.Children.Add(release);
             pageHeading = Text("", 18, "Text", true);
             pageHeading.VerticalAlignment = VerticalAlignment.Center;
             title.Children.Add(pageHeading);

@@ -1,0 +1,99 @@
+first_person	picture	First-person view	Available with game build 1.0.2.1. Also adjustable in F10.	live	off|on
+resolution	picture	Output resolution	Final window and image size. Render scale or the upscaling mode determines internal resolution.	restart	5120x1440|3440x1440|3840x2160|2560x1440|1920x1080|1664x936|1280x720
+frame_rate	picture	Frame-rate cap	Target frames rendered per second. Also determines the game's minimum time step.	live	30|40|60
+upscaler	picture	Upscaling technology	Choose NVIDIA DLSS, AMD FSR, or DittoSR when available. Off uses the game's render scale.	reset	off|dlss|fsr|dittosr
+upscaler_mode	picture	Upscaling mode	Ratios describe each axis relative to output resolution, not total pixels.	reset	native|ultra quality|quality|balanced|performance|ultra performance
+upscaler_sharpening	picture	Upscaling sharpness	Adjust post-upscaling sharpness. DLSS and FSR use their own sharpening.	live	off|0.1|0.2|0.3|0.4|0.5|0.6|0.7|0.8|0.9|1
+exposure	picture	Exposure compensation (EV)	Adjust output brightness in real time from -2.0 to +2.0 EV.	live	-2.0|-1.5|-1.0|-0.75|-0.5|-0.25|0.0|+0.25|+0.5|+0.75|+1.0|+1.5|+2.0
+frame_generation	picture	Frame generation	Insert frames between rendered frames. Available multipliers depend on the GPU, runtime, and technology.	live	off|2x|3x|4x|5x|6x
+frame_generator	picture	Frame generation technology	Select a supported backend. This setting does not itself enable frame generation.	live	dlss|fsr|mvfg|ditto
+reflex	picture	NVIDIA Reflex	Reduce input latency. Boost also keeps NVIDIA GPU clocks higher.	live	off|on|boost
+texture_detail	picture	Texture detail	Lower streamed texture detail to save VRAM. Press F9 to see VRAM use.	live	full|1 level down|2 levels down
+scaling_mode	picture	Game render scale	Ratio of internal to output resolution. DLSS, FSR, and DittoSR use their own modes instead.	reset	1/1|1/2|2/3|3/4|4/5|5/6|7/8|9/10|11/12|14/15|29/30
+taa	picture	Temporal anti-aliasing	Built-in temporal anti-aliasing. 0 disables it; 1 is the game default.	reset	0|1|2
+motion_blur	picture	Motion blur	Enable or disable motion blur.	reset	off|on
+motion_blur_limit	picture	Motion blur limit	Maximum blur length. The game defaults to 16.	live	4|8|12|16|24|32
+motion_blur_scale	picture	Motion blur strength	Scale the blur length. The game defaults to 1.	live	0.25|0.5|0.75|1|1.5|2
+gamma	picture	VSync interval	Display a frame every N refreshes. This controls frame rate only when the frame-rate cap is 0.	live	0|1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30
+sync_interval	picture	Target FPS	Internal target frame rate. Its effect is not confirmed in this version.	reset	1|2|3|4
+desired_fps	untested	Target FPS	Internal target frame rate. Its effect is not confirmed in this version.	live	30|40|60
+directional_shadow_quality	untested	Directional shadow quality	Quality of shadows cast by the sun or other directional lights.	reset	low|medium|high|ultra
+global_illumination_quality	untested	Global illumination quality	Quality of indirect lighting in the scene.	reset	low|medium|high|ultra
+graphics_quality_preset	untested	Graphics quality preset	Internal preset index. Its effect is not confirmed in this version.	live	0|1|2|3
+lighting_quality	untested	Lighting quality	Quality of scene lighting.	live	low|medium|high|ultra
+local_shadow_quality	untested	Local light shadow quality	Quality of shadows cast by street lamps and other local lights.	reset	low|medium|high|ultra
+mirror_quality	untested	Mirror quality	Quality of mirror reflections.	reset	low|medium|high|ultra
+particle_quality	untested	Particle quality	Quality of particles such as sparks and smoke.	live	low|medium|high|ultra
+reflection_quality	untested	Reflection quality	Quality of surface reflections.	reset	low|medium|high|ultra
+subsurface_scatter_quality	untested	Subsurface scattering quality	Quality of light scattering inside materials such as skin.	reset	low|medium|high|ultra
+tessellation	untested	Tessellation	Subdivision level for geometric surfaces.	live	low|medium|high|ultra
+texture_quality	untested	Texture quality	Internal texture quality. Its effect is not confirmed in this version.	live	low|medium|high|ultra
+volumetrics_quality	untested	Volumetric quality	Quality of volumetric effects such as fog and shafts of light.	live	low|medium|high|ultra
+water_quality	untested	Water quality	Overall water rendering quality.	live	low|medium|high|ultra
+async_compute_enabled	untested	Asynchronous compute	Allow work to run on asynchronous compute queues.	live	off|on
+alpha_transmission	untested	Thin-surface transmission	Quality of light passing through thin surfaces such as leaves or fabric.	live	low|medium|high|ultra
+bvh_quality	untested	Ray-tracing structures	Quality of acceleration structures used for ray tracing.	live	low|medium|high|ultra
+damage_models_enabled	untested	Damage models	Use damaged models for vehicles and other objects.	live	off|on
+decal_quality	untested	Decal quality	Quality of surface decals such as stains or impact marks.	live	low|medium|high|ultra
+decoration_resolution_shift	untested	Decoration resolution shift	Each step halves decoration texture resolution along both axes.	reset	0|1|2|3
+deepsurface_quality	untested	Deformable surface quality	Quality of deformable snow, mud, sand, and similar surfaces.	reset	low|medium|high|ultra
+directional_screen_space_shadow_quality	untested	Directional screen-space shadows	Quality of screen-space shadows cast by the sun.	live	0|1|2|3
+fur_display_quality	untested	Fur display quality	Quality of rendered animal fur.	live	low|medium|high|ultra
+grass_lod	untested	Grass LOD distance	Distance multiplier for grass detail transitions.	live	0.25|0.5|0.75|1|1.5|2|4
+hair_gpu_memory_budget	untested	Hair VRAM budget	VRAM budget available for hair rendering.	live	low|medium|high|ultra
+hair_simulation_quality	untested	Hair simulation quality	Quality of hair strand motion.	live	low|medium|high|ultra
+lod_scale	untested	Object LOD distance	Distance multiplier for object detail transitions.	live	0.25|0.5|0.75|1|1.5|2|4
+tex_lod_scale_global	untested	Global texture LOD distance	Detail distance multiplier for all textures.	live	0.25|0.5|0.75|1|1.5|2|4
+tex_lod_scale_mat_high	untested	High-detail material texture LOD	Texture detail distance for high-detail materials.	live	0.0625|0.125|0.1875|0.25|0.375|0.5|1
+tex_lod_scale_mat_med	untested	Medium-detail material texture LOD	Texture detail distance for medium-detail materials.	live	0.125|0.25|0.375|0.5|0.75|1|2
+tex_lod_scale_mat_low	untested	Low-detail material texture LOD	Texture detail distance for low-detail materials.	live	0.25|0.5|0.75|1|1.5|2|4
+tex_lod_scale_buildings	untested	Building texture LOD	Detail distance for building textures.	live	0.25|0.5|0.75|1|1.5|2|4
+tex_lod_scale_objects	untested	Object texture LOD	Detail distance for object textures.	live	0.25|0.5|0.75|1|1.5|2|4
+tex_lod_scale_hd	untested	HD model texture LOD	Detail distance for HD model textures.	live	0.25|0.5|0.75|1|1.5|2|4
+tex_lod_scale_orphan_hd	untested	Standalone HD model texture LOD	Texture detail distance for HD models without a parent.	live	0.25|0.5|0.75|1|1.5|2|4
+tex_lod_scale_lod	untested	Distant model texture LOD	Texture detail distance for distant models.	live	0.5|1|1.5|2|3|4|8
+tex_lod_scale_slod1	untested	Distant texture LOD 1	Texture detail distance for distant model level 1.	live	1|2|3|4|6|8|16
+tex_lod_scale_slod2	untested	Distant texture LOD 2	Texture detail distance for distant model level 2.	live	2|4|6|8|12|16|32
+tex_lod_scale_slod3	untested	Distant texture LOD 3	Texture detail distance for distant model level 3.	live	4|8|12|16|24|32|64
+tex_lod_scale_slod4	untested	Distant texture LOD 4	Texture detail distance for distant model level 4.	live	8|16|24|32|48|64|128
+small_cull_threshold	untested	Small-object cull threshold	Skip rendering objects below this size.	live	0|0.5|1|2|4
+max_tex_upgrades_per_frame	untested	Texture upgrades per frame	Maximum number of textures that can gain detail per frame.	live	1|2|5|10|20|40
+texture_streaming_quality	untested	Texture streaming quality	Quality of textures loaded on demand.	live	low|medium|high|ultra
+lens_flares_screen_res_div_exponent	untested	Lens flare resolution shift	Each step halves lens flare resolution along both axes.	live	0|1|2|3|4
+ped_max_texture_quality	untested	Character texture quality limit	Highest texture quality allowed for characters.	live	low|medium|high|ultra
+ped_prop_max_texture_quality	untested	Character prop texture quality limit	Highest texture quality allowed for character props.	live	low|medium|high|ultra
+pom_quality	untested	Parallax occlusion mapping quality	Depth quality for parallax occlusion mapping.	live	low|medium|high|ultra
+rt_directional_shadows	untested	Ray-traced sun shadows	Quality of ray-traced sun shadows.	live	low|medium|high|ultra
+rt_local_shadows	untested	Ray-traced local shadows	Quality of ray-traced shadows from local lights.	live	low|medium|high|ultra
+rt_lod_light_shadows	untested	Ray-traced distant light shadows	Allow distant lights to cast ray-traced shadows.	live	off|on
+rt_dynamic_shadows	untested	Ray-traced dynamic shadows	Allow moving objects to cast ray-traced shadows.	live	off|on
+shadow_alpha_shadow_quality	untested	Translucent shadow quality	Quality of shadows cast by translucent surfaces.	live	low|medium|high|ultra
+shadow_alpha_tinted_shadows	untested	Tinted translucent shadows	Allow translucent materials to tint their shadows.	live	off|on
+shadow_grass_shadows	untested	Grass shadows	Allow grass to cast shadows.	live	low|medium|high|ultra
+shadow_long_shadows	untested	Long shadows	Render elongated shadows.	live	off|on
+shadow_particle_shadows	untested	Particle shadows	Allow particles to cast shadows.	live	off|on
+shadow_soft_shadows	untested	Soft shadow quality	Quality of shadow edge softness.	reset	low|medium|high|ultra
+sharpen_intensity	untested	Sharpening intensity (advanced)	An advanced sharpening setting. Its effect is not confirmed in this version.	live	0|0.25|0.5|0.75|1|1.25|1.5|2
+ssro_sample_count	untested	Screen-space sample count	Sample count for screen-space reflections and occlusion.	live	1|2|4|8
+transfer_queues_enabled	untested	Transfer queues	Allow the game to use resource transfer queues.	live	off|on
+tree_quality	untested	Tree quality	Quality of tree rendering.	live	low|medium|high|ultra
+tree_tessellation_enabled	untested	Tree tessellation	Subdivide tree geometry.	live	off|on
+imposter_quality	untested	Distant impostor quality	Quality of flat impostors used in place of distant objects.	live	low|medium|high|ultra
+vehicle_lod_bias	untested	Vehicle LOD bias	Adjust which geometric detail level vehicles use.	live	-1|-0.5|0|0.5|1
+vehicle_max_texture_quality	untested	Vehicle texture quality limit	Highest texture quality allowed for vehicles.	live	low|medium|high|ultra
+vehicle_hd_count	untested	High-detail vehicle count	Number of vehicles that can use high-detail models at once.	live	0|1|2|3|4|6|8
+volumetrics_lighting_quality	untested	Volumetric lighting quality	Lighting quality for fog and other volumetric effects.	reset	low|medium|high|ultra
+volumetrics_raymarch_resolution_unclamped	untested	Unclamped volumetric ray marching	Remove the resolution cap for volumetric ray marching.	reset	off|on
+water_lighting_quality	untested	Water lighting quality	Lighting quality on water.	reset	low|medium|high|ultra
+water_reflection_res_x	untested	Water reflection width	Horizontal resolution of water reflections.	live	256|512|1024|2048
+water_reflection_res_y	untested	Water reflection height	Vertical resolution of water reflections.	live	128|256|512|1024
+water_reflection_ssr	untested	Water screen-space reflections	Allow water to use screen-space reflections.	live	off|on
+water_simulation_quality	untested	Water simulation quality	Quality of water motion simulation.	reset	low|medium|high|ultra
+water_surface_wave_sim_quality	untested	Surface wave simulation quality	Detail of simulated waves on the water surface.	live	low|medium|high|ultra
+water_tessellation_quality	untested	Water tessellation quality	Subdivision quality of water surfaces.	live	low|medium|high|ultra
+weapon_max_texture_quality	untested	Weapon texture quality limit	Highest texture quality allowed for weapons.	live	low|medium|high|ultra
+world_height_shadow_quality	untested	Height-map shadow quality	Quality of shadows derived from world terrain height maps.	live	0|1|2|3
+map_msaa	untested	Map multisampling	Multisample anti-aliasing on the map screen.	live	off|on
+vrs_enabled	untested	Variable rate shading	Allow different areas of the image to use different shading rates.	live	off|on
+timecycle_quality	untested	Time-of-day effects quality	Quality of effects driven by time of day.	live	low|medium|high|ultra
+manual_mip_bias	untested	Manual mip bias	Adjust texture detail selection. Negative values sharpen; positive values soften.	live	-2|-1|-0.5|0|0.5|1

@@ -166,9 +166,12 @@ namespace LarpLauncher
             var area = SystemParameters.WorkArea;
             if (DesktopNumber(prefs, "width", out width) && DesktopNumber(prefs, "height", out height))
             {
+                bool widenOldDefault = prefs.GetEntry("wide_window_layout") != "1" && Math.Abs(width - 1130) < 1
+                    && area.Width > width;
+                if (widenOldDefault) width = DefaultWindowWidth;
                 Width = Math.Max(MinWidth, Math.Min(width, area.Width));
                 Height = Math.Max(MinHeight, Math.Min(height, area.Height));
-                if (DesktopNumber(prefs, "left", out x) && DesktopNumber(prefs, "top", out y))
+                if (!widenOldDefault && DesktopNumber(prefs, "left", out x) && DesktopNumber(prefs, "top", out y))
                 {
                     var previous = new Rect(x, y, Width, Height);
                     previous.Intersect(new Rect(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop,
@@ -201,6 +204,7 @@ namespace LarpLauncher
             if (!bounds.IsEmpty && bounds.Width > 0 && bounds.Height > 0)
             {
                 doc.Set(null, "width", bounds.Width.ToString(CultureInfo.InvariantCulture));
+                doc.Set(null, "wide_window_layout", "1");
                 doc.Set(null, "height", bounds.Height.ToString(CultureInfo.InvariantCulture));
                 doc.Set(null, "left", bounds.Left.ToString(CultureInfo.InvariantCulture));
                 doc.Set(null, "top", bounds.Top.ToString(CultureInfo.InvariantCulture));

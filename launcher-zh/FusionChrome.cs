@@ -12,6 +12,9 @@ namespace LarpLauncher
 {
     internal sealed partial class LauncherWindow
     {
+        private const double MonitorWidth = 320;
+        private const double MonitorGutter = 12;
+        private const double MinimumContentBesideMonitor = 810;
         private static readonly FontFamily TelemetryFont = new FontFamily("Consolas, Microsoft YaHei UI");
         private Button fusionStatus, monitorToggle;
         private TextBlock fusionDirectory, fusionPhase, monitorCaption, trendCaption, monitorFps, monitorP99, monitorMemory, monitorProtection, monitorLog;
@@ -169,8 +172,8 @@ namespace LarpLauncher
             panel.Children.Add(logs);
             monitorOffset = new TranslateTransform();
             var shell = new Border { Background = Brush("Surface"), BorderBrush = Brush("AccentWash"), BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(9), Padding = new Thickness(14, 13, 14, 13), Width = 296,
-                Margin = new Thickness(0, 12, 12, 12), HorizontalAlignment = HorizontalAlignment.Right, ClipToBounds = true,
+                CornerRadius = new CornerRadius(9), Padding = new Thickness(14, 13, 14, 13), Width = MonitorWidth,
+                Margin = new Thickness(0, 12, MonitorGutter, 12), HorizontalAlignment = HorizontalAlignment.Right, ClipToBounds = true,
                 RenderTransform = monitorOffset, Visibility = Visibility.Collapsed, Child = Scroll(panel) };
             AutomationProperties.SetAutomationId(shell, "FusionMonitorPanel");
             return shell;
@@ -191,8 +194,9 @@ namespace LarpLauncher
         private void LayoutMonitor(double width)
         {
             if (width <= 0) return;
-            monitorPanel.Width = Math.Min(296, Math.Max(1, width - 24));
-            var desired = new GridLength(monitorOpen && width >= 900 ? 308 : 0);
+            monitorPanel.Width = Math.Min(MonitorWidth, Math.Max(1, width - 2 * MonitorGutter));
+            double dockWidth = MonitorWidth + MonitorGutter;
+            var desired = new GridLength(monitorOpen && width - dockWidth >= MinimumContentBesideMonitor ? dockWidth : 0);
             if (monitorColumn.Width != desired) monitorColumn.Width = desired;
         }
 

@@ -33,8 +33,10 @@ internal static class Astra130Tests{
          var monitorColumn = (System.Windows.Controls.ColumnDefinition)field("monitorColumn");
          Check(monitor.Visibility == System.Windows.Visibility.Collapsed && status.Content != null, "fusion starts with a persistent status and a closed activity panel");
          toggle.Invoke(window, null);
-         layoutMonitor.Invoke(window, new object[] { 1000d });
+         layoutMonitor.Invoke(window, new object[] { 1150d });
          Check(monitor.Visibility == System.Windows.Visibility.Visible && monitorColumn.Width.Value > 0, "activity panel docks on a wide layout");
+         layoutMonitor.Invoke(window, new object[] { 1000d });
+         Check(monitorColumn.Width.Value == 0 && monitor.Width == 320, "activity panel leaves the mid-width editor at full width");
          layoutMonitor.Invoke(window, new object[] { 560d });
          Check(monitorColumn.Width.Value == 0 && monitor.Visibility == System.Windows.Visibility.Visible, "activity panel overlays without narrowing the page on a small layout");
          typeof(LauncherWindow).GetMethod("OpenFusionStatus", instancePrivate).Invoke(window, null);

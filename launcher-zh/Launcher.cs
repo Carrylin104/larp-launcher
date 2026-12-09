@@ -17,8 +17,8 @@ using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Threading;
 
-[assembly: AssemblyFileVersion("0.27.0.0")]
-[assembly: AssemblyInformationalVersion("0.27.0-fusion+larp1.3.0")]
+[assembly: AssemblyFileVersion("0.27.0.1")]
+[assembly: AssemblyInformationalVersion("0.27.0-fusion.1+larp1.3.0")]
 
 namespace LarpLauncher
 {
@@ -78,7 +78,8 @@ namespace LarpLauncher
         private TextBlock installedRuntime, runtimeDetails, rollbackNotice, updateDetails;
         private Button importUpdate, applyUpdate, restoreUpdate, homeRestoreUpdate;
         private string rollbackFingerprint, rollbackLabel, rollbackError;
-        private const string LauncherVersion = "v0.27.0-fusion";
+        private const string LauncherVersion = "v0.27.0-fusion.1";
+        private const double DefaultWindowWidth = 1400;
         private int tab;
         private TextBlock optionCount;
         private ComboBox searchScope;
@@ -99,7 +100,7 @@ namespace LarpLauncher
             Title = UiText.T("Larp 启动器") + " " + LauncherVersion + " / Larp 1.3.0";
             MinWidth = Math.Min(760, SystemParameters.WorkArea.Width);
             MinHeight = Math.Min(520, SystemParameters.WorkArea.Height);
-            Width = Math.Min(1130, SystemParameters.WorkArea.Width);
+            Width = Math.Min(DefaultWindowWidth, SystemParameters.WorkArea.Width);
             Height = Math.Min(770, SystemParameters.WorkArea.Height);
             FontFamily = new FontFamily("Segoe UI, Microsoft YaHei UI");
             FontSize = 13;
@@ -186,9 +187,9 @@ namespace LarpLauncher
             InitializeSessionControls();
             var grid = new Grid { Background = Brush("Canvas") };
             TextOptions.SetTextRenderingMode(grid, TextRenderingMode.Grayscale);
-            var railColumn = new ColumnDefinition { Width = new GridLength(210) };
+            var railColumn = new ColumnDefinition { Width = new GridLength(196) };
             grid.ColumnDefinitions.Add(railColumn);
-            grid.SizeChanged += delegate { double w = grid.ActualWidth < 900 ? 185 : 210; if (railColumn.Width.Value != w) railColumn.Width = new GridLength(w); };
+            grid.SizeChanged += delegate { double w = grid.ActualWidth < 900 ? 174 : 196; if (railColumn.Width.Value != w) railColumn.Width = new GridLength(w); };
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             wallLayer = new Border { IsHitTestVisible = false, ClipToBounds = true };
             Add(grid, wallLayer, 0, 1);
@@ -654,7 +655,7 @@ namespace LarpLauncher
             {
                 string category = group.Key;
                 int changedInGroup = group.Count(o => pending.ContainsKey(o.Key));
-                var headerDock = new DockPanel { LastChildFill = true };
+                var headerDock = new DockPanel { LastChildFill = true, MinHeight = 27 };
                 if (changedInGroup > 0)
                 {
                     TextBlock modText;
@@ -723,8 +724,9 @@ namespace LarpLauncher
             var controls = optionsToShow.Select(OptionField).ToArray();
             foreach (var item in controls) grid.Children.Add(item);
             int last = 0;
+            double twoColumnWidth = tab == 1 ? 720 : 620;
             Action<double> place = delegate(double width) {
-                int cols = width < 620 ? 1 : 2;
+                int cols = width < twoColumnWidth ? 1 : 2;
                 if (last == cols) return;
                 last = cols;
                 grid.ColumnDefinitions.Clear();
@@ -742,7 +744,7 @@ namespace LarpLauncher
                     Grid.SetRow(controls[i], i / cols);
                 }
             };
-            place(Math.Max(0,this.Width - 305));
+            place(content.ActualWidth);
             grid.SizeChanged += delegate(object sender, SizeChangedEventArgs e) { place(e.NewSize.Width); };
             return grid;
         }
@@ -750,22 +752,23 @@ namespace LarpLauncher
         private UIElement OptionField(GraphicsOption option)
         {
             var panel = new StackPanel { Margin = new Thickness(0, 0, 0, 16) };
-            var head = new DockPanel { LastChildFill = true, Margin = new Thickness(0, 0, 0, 4) };
-            var keyText = new TextBlock
-            {
-                Text = option.Key,
-                FontFamily = MonoFont,
-                FontSize = 10.5,
-                Foreground = Brush("Muted"),
-                Opacity = 0.72,
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(8, 0, 0, 0)
-            };
-            DockPanel.SetDock(keyText, Dock.Right);
-            if (tab == 1) head.Children.Add(keyText);
+            var head = new Grid { Margin = new Thickness(0, 0, 0, 4) };
             var label = Text(option.Name, 12.5, "Text", true);
             label.TextWrapping = TextWrapping.Wrap;
             head.Children.Add(label);
+            if (tab == 1)
+            {
+                head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3, GridUnitType.Star) });
+                head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
+                var keyText = Text(option.Key, 10.5, "Muted");
+                keyText.FontFamily = MonoFont;
+                keyText.TextTrimming = TextTrimming.CharacterEllipsis;
+                keyText.TextAlignment = TextAlignment.Right;
+                keyText.VerticalAlignment = VerticalAlignment.Center;
+                keyText.Margin = new Thickness(8, 0, 0, 0);
+                keyText.ToolTip = option.Key;
+                Add(head, keyText, 0, 1);
+            }
             panel.Children.Add(head);
             var combo = new ComboBox();
             AutomationProperties.SetName(combo, option.Name);

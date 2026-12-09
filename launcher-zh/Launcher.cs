@@ -17,8 +17,8 @@ using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Threading;
 
-[assembly: AssemblyFileVersion("0.27.0.0")]
-[assembly: AssemblyInformationalVersion("0.27.0+larp1.3.0")]
+[assembly: AssemblyFileVersion("0.27.1.0")]
+[assembly: AssemblyInformationalVersion("0.27.1+larp1.3.0")]
 
 namespace LarpLauncher
 {
@@ -79,7 +79,7 @@ namespace LarpLauncher
         private TextBlock installedRuntime, runtimeDetails, rollbackNotice, updateDetails;
         private Button importUpdate, applyUpdate, restoreUpdate, homeRestoreUpdate;
         private string rollbackFingerprint, rollbackLabel, rollbackError;
-        internal const string LauncherVersion = "v0.27.0";
+        internal const string LauncherVersion = "v0.27.1";
         private const double DefaultWindowWidth = 1400;
         private int tab;
         private TextBlock optionCount;

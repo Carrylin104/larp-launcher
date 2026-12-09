@@ -4,19 +4,19 @@
 
 [项目主页](https://github.com/Carrylin104/larp-launcher) · [发布历史](https://github.com/Carrylin104/larp-launcher/releases) · [Larp 上游指南](https://github.com/larpcity/larp/blob/main/docs/setup-and-quickstart.md)
 
+## v0.27.1 品牌主题预览
+
+在「个性化 → 主题配色」预览品牌主题，点「保存外观」后回首页查看对应主卡。主题使用 Larp 的原创图库和 Windows 字体。设计参考见 awesome-design-md 的 [PlayStation](https://github.com/VoltAgent/awesome-design-md/blob/main/design-md/playstation/DESIGN.md)、[Ferrari](https://github.com/VoltAgent/awesome-design-md/blob/main/design-md/ferrari/DESIGN.md) 和 [WIRED](https://github.com/VoltAgent/awesome-design-md/blob/main/design-md/wired/DESIGN.md)。
+
+DeepSeek 使用浅蓝玻璃面和蓝色主按钮。Stripe 使用靛紫主按钮和多色渐变。SpaceX 使用黑底、黑白海岸图和白色描边按钮。参考资料见 [DeepSeek](https://github.com/VoltAgent/awesome-design-md/blob/main/design-md/deepseek/DESIGN.md)、[Stripe](https://github.com/VoltAgent/awesome-design-md/blob/main/design-md/stripe/DESIGN.md) 和 [SpaceX](https://github.com/VoltAgent/awesome-design-md/blob/main/design-md/spacex/DESIGN.md)。
+
+Binance 使用深灰底和明黄按钮。Apple 使用珍珠白、海岸主图和蓝色胶囊按钮。1win 使用深灰底、绿色按钮和蓝色焦点。参考资料见 [Binance](https://github.com/VoltAgent/awesome-design-md/blob/main/design-md/binance/DESIGN.md)、[Apple](https://github.com/VoltAgent/awesome-design-md/blob/main/design-md/apple/DESIGN.md) 和 [1win](https://github.com/VoltAgent/awesome-design-md/blob/main/design-md/1win/DESIGN.md)。
+
 ## v0.27.0
 
 - 首页提供启动准备和预检。顶栏显示游戏目录、运行库与启动状态。
 - 运行面板显示当前会话的原生 FPS、P99 与显存状态，并按窗口宽度停靠或展开。页面和面板动效遵循 Windows 动画设置。
 - 「版本管理 → GitHub 启动器更新」会提醒高于本机版本的正式发布。可在启动器内下载、校验并安装，更新前自动备份上一版，可从版本管理或同目录的 `Larp-Launcher-Restore.exe` 回退。
-
-### 品牌主题预览
-
-在「个性化 → 主题配色」预览 PlayStation、Ferrari 或 WIRED，点「保存外观」后回首页查看对应主卡。主题使用 Larp 的原创图库和 Windows 字体。设计参考见 awesome-design-md 的 [PlayStation](https://github.com/VoltAgent/awesome-design-md/blob/main/design-md/playstation/DESIGN.md)、[Ferrari](https://github.com/VoltAgent/awesome-design-md/blob/main/design-md/ferrari/DESIGN.md) 和 [WIRED](https://github.com/VoltAgent/awesome-design-md/blob/main/design-md/wired/DESIGN.md)。
-
-DeepSeek 使用浅蓝玻璃面和蓝色主按钮。Stripe 使用靛紫主按钮和多色渐变。SpaceX 使用黑底、黑白海岸图和白色描边按钮。参考资料见 [DeepSeek](https://github.com/VoltAgent/awesome-design-md/blob/main/design-md/deepseek/DESIGN.md)、[Stripe](https://github.com/VoltAgent/awesome-design-md/blob/main/design-md/stripe/DESIGN.md) 和 [SpaceX](https://github.com/VoltAgent/awesome-design-md/blob/main/design-md/spacex/DESIGN.md)。
-
-Binance 使用深灰底和明黄按钮。Apple 使用珍珠白、海岸主图和蓝色胶囊按钮。1win 使用深灰底、绿色按钮和蓝色焦点。参考资料见 [Binance](https://github.com/VoltAgent/awesome-design-md/blob/main/design-md/binance/DESIGN.md)、[Apple](https://github.com/VoltAgent/awesome-design-md/blob/main/design-md/apple/DESIGN.md) 和 [1win](https://github.com/VoltAgent/awesome-design-md/blob/main/design-md/1win/DESIGN.md)。
 
 ## v0.26.0 的帧时间保护
 
@@ -130,7 +130,9 @@ Binance 使用深灰底和明黄按钮。Apple 使用珍珠白、海岸主图和
 
 ## 校验与构建
 
-Windows x64 免安装包文件名为 `larp-launcher-zh-v0.27.0-win-x64.zip`，源码包为 `v0.27.0-source.zip`。可用同目录下的 `SHA256SUMS.txt` 校验文件。
+v0.27.1 的 Windows x64 本地预览包为 `Larp-Launcher-v0.27.1-brand-themes-preview-win-x64.zip`，解压后运行 `Larp-Launcher-0.27.1.exe`。
+
+v0.27.0 正式发布的 Windows x64 免安装包为 `larp-launcher-zh-v0.27.0-win-x64.zip`，源码包为 `v0.27.0-source.zip`。可用正式发布附带的 `SHA256SUMS.txt` 校验。
 
 ```powershell
 Get-FileHash .\larp-launcher-zh-v0.27.0-win-x64.zip, .\v0.27.0-source.zip -Algorithm SHA256

@@ -1,10 +1,10 @@
-﻿Larp 启动器 v0.27.0｜Windows NVIDIA 运行库 v1.3.0 适配版
+﻿Larp 启动器 v0.27.1 品牌主题预览｜Windows NVIDIA 运行库 v1.3.0
 
 【先看这里】
 • 这是启动器，不是游戏，不含游戏、用户配置、存档、着色器缓存，也不需要替换现有游戏文件。
-• 分享包面向已经装有官方 Windows NVIDIA 版 Larp 的用户。把 EXE 和三个 Larp.Home.*.ps1 放进同一层 Larp 目录（与 bin、options.ini 同级，不要放进 bin），再双击 Larp-Launcher-0.27.0.exe。在首页选择自己的合法游戏目录。
+• 预览包面向已经装有官方 Windows NVIDIA 版 Larp 的用户。把 EXE 和三个 Larp.Home.*.ps1 放进同一层 Larp 目录（与 bin、options.ini 同级，不要放进 bin），再双击 Larp-Launcher-0.27.1.exe。在首页选择自己的合法游戏目录。
 • 推荐新建目录解压官方 v1.3.0 Windows FULL，再放入启动器。AMD、Linux 和第三方修改版不在本版验证范围。不要关闭 Windows 安全防护。
-• 可分享 larp-launcher-zh-v0.27.0-win-x64.zip。安装后会继续读取目标目录原有的存档、配置和缓存。
+• Windows x64 预览包为 Larp-Launcher-v0.27.1-brand-themes-preview-win-x64.zip。安装后会继续读取目标目录原有的存档、配置和缓存。
 
 【帧时间保护】
 • 在「画面设置」勾选「自动调整显存预算」。显存持续接近 Windows 预算且原生慢帧增加时，启动器会自动安排一次预算。
@@ -12,6 +12,7 @@
 • 画质、流送预算与帧生成仍可照常调整。更早回收显存缓存会影响部分纹理的重新加载速度，可在同一场景比较原生 P99、显存和远处贴图。
 
 【新版界面】
+• 在「个性化 → 主题配色」选择品牌主题并保存，回首页查看对应主卡。
 • 首页提供启动准备和预检。顶栏显示游戏目录、运行库与启动状态，可打开显示原生帧率、P99 和显存的运行面板。
 • 首页主卡片提供启动和运行库回退。画面预设可按 Series X / Series S 切换，启动设置、自定义预设与本机硬件可按需展开。
 • 版本管理页先展示当前运行库和本地更新包入口。展开「LarpCity 官方版本」或「Windows NVIDIA 稳定包」即可查看发布包。
@@ -46,4 +47,4 @@
 从 v0.25.0 原始源码包创建迭代，接入 v0.25.0-rc.4 的 Larp v1.3.0 适配。测试记录见 TEST-RESULTS.txt。
 官方运行库：https://github.com/larpcity/larp/releases/tag/v1.3.0
 启动器源项目：https://github.com/Carrylin104/larp-launcher
-源代码压缩包与本 ZIP 并列，包含构建脚本、适配器和测试；许可证见 LICENSE.txt。未签名的本地构建，可用 Get-FileHash 校验并自行从源码构建。
+源码包含构建脚本、适配器和测试。许可证见 LICENSE.txt，构建步骤见 BUILD-AND-TEST.txt。

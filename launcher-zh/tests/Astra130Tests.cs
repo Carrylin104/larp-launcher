@@ -24,7 +24,9 @@ internal static class Astra130Tests{
      Write(target, "old executable fixture");
      Write(addon, "previous adapter");
      Write(options, "graphics settings sentinel");
-     string assetName = "Larp-0.27.0-win-x64.zip";
+     string tag = LauncherWindow.LauncherVersion;
+     string version = tag.Substring(1);
+     string assetName = "Larp-" + version + "-win-x64.zip";
      string storage = Path.Combine(root, ".larp-launcher", "launcher-updates");
      Directory.CreateDirectory(storage);
      string archive = Path.Combine(storage, assetName);
@@ -33,7 +35,7 @@ internal static class Astra130Tests{
      using (var zip = new ZipArchive(output, ZipArchiveMode.Create))
      {
          using (var executable = File.OpenRead(source))
-         using (var entry = zip.CreateEntry("Larp-Launcher-0.27.0.exe").Open()) executable.CopyTo(entry);
+         using (var entry = zip.CreateEntry("Larp-Launcher-" + version + ".exe").Open()) executable.CopyTo(entry);
          using (var writer = new StreamWriter(zip.CreateEntry(Path.GetFileName(addon)).Open())) writer.Write("new adapter");
          using (var writer = new StreamWriter(zip.CreateEntry(Path.GetFileName(newAddon)).Open())) writer.Write("new optional adapter");
          using (var writer = new StreamWriter(zip.CreateEntry("README.txt").Open())) writer.Write("release notes");
@@ -42,9 +44,9 @@ internal static class Astra130Tests{
      string newHash = RuntimeUpdate.Fingerprint(source);
      var release = LauncherReleaseCheck.ParseRelease(new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(new
      {
-         tag_name = "v0.27.0",
+         tag_name = tag,
          assets = new[] { new { name = assetName, size = new FileInfo(archive).Length, digest = "sha256:" + RuntimeUpdate.Fingerprint(archive),
-             browser_download_url = LauncherReleaseCheck.Project + "/download/v0.27.0/" + assetName } }
+             browser_download_url = LauncherReleaseCheck.Project + "/download/" + tag + "/" + assetName } }
      }));
      Check(release.Asset != null && release.Asset.Name == assetName, "GitHub update selects the matching checksummed Windows x64 package");
      string token = LauncherUpdater.Prepare(root, target, "previous fixture", release, new Progress<long>(), System.Threading.CancellationToken.None);
@@ -182,9 +184,9 @@ internal static class Astra130Tests{
              "GitHub stable launcher release payload parsed");
          Reject(() => LauncherReleaseCheck.Parse("{\"tag_name\":\"v0.29.0\",\"draft\":true}"), "draft launcher release rejected");
          Reject(() => LauncherReleaseCheck.Parse("{\"tag_name\":\"v0.29.0\",\"prerelease\":true}"), "preview launcher release rejected");
-         applyReleaseWithAsset("v0.26.0");
+         applyReleaseWithAsset("v0.27.0");
          Check(badge.Visibility == System.Windows.Visibility.Collapsed && installRelease.Visibility == System.Windows.Visibility.Collapsed &&
-             releaseDetails.Text.Contains("v0.26.0") && releaseDetails.Text.Contains(LauncherWindow.LauncherVersion),
+             releaseDetails.Text.Contains("v0.27.0") && releaseDetails.Text.Contains(LauncherWindow.LauncherVersion),
              "older GitHub release is displayed without a notice or install action");
          applyReleaseWithAsset(LauncherWindow.LauncherVersion);
          Check(badge.Visibility == System.Windows.Visibility.Collapsed && installRelease.Visibility == System.Windows.Visibility.Collapsed &&

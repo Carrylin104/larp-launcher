@@ -2,6 +2,10 @@
 
 这是 Windows 启动器的本地版本记录，上游 Larp 运行库版本单独标注。
 
+## v0.27.1 · 2026-12-10
+
+- 品牌主题预览新增 DeepSeek、Stripe、SpaceX、Binance、Apple 和 1win，并收录此前预览的 PlayStation、Ferrari 和 WIRED。可从「个性化 → 主题配色」预览并保存。
+
 ## v0.27.0 · 2026-12-10
 
 - 首页新增启动准备和预检。顶栏可查看启动状态并打开运行面板。

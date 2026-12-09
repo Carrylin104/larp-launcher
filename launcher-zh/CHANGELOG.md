@@ -4,7 +4,7 @@
 
 ## v0.27.1 · 2026-12-10
 
-- 品牌主题预览新增 DeepSeek、Stripe、SpaceX、Binance、Apple 和 1win，并收录此前预览的 PlayStation、Ferrari 和 WIRED。可从「个性化 → 主题配色」预览并保存。
+- 新增 PlayStation、Ferrari、WIRED、DeepSeek、Stripe、SpaceX、Binance、Apple 和 1win 九套品牌主题。在「个性化 → 主题配色」可预览并保存，首页主卡和启动按钮会随主题切换。
 
 ## v0.27.0 · 2026-12-10
 

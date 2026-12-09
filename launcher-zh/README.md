@@ -4,7 +4,7 @@
 
 [项目主页](https://github.com/Carrylin104/larp-launcher) · [发布历史](https://github.com/Carrylin104/larp-launcher/releases) · [Larp 上游指南](https://github.com/larpcity/larp/blob/main/docs/setup-and-quickstart.md)
 
-## v0.27.1 品牌主题预览
+## v0.27.1 品牌主题
 
 在「个性化 → 主题配色」预览品牌主题，点「保存外观」后回首页查看对应主卡。主题使用 Larp 的原创图库和 Windows 字体。设计参考见 awesome-design-md 的 [PlayStation](https://github.com/VoltAgent/awesome-design-md/blob/main/design-md/playstation/DESIGN.md)、[Ferrari](https://github.com/VoltAgent/awesome-design-md/blob/main/design-md/ferrari/DESIGN.md) 和 [WIRED](https://github.com/VoltAgent/awesome-design-md/blob/main/design-md/wired/DESIGN.md)。
 
@@ -130,12 +130,10 @@ Binance 使用深灰底和明黄按钮。Apple 使用珍珠白、海岸主图和
 
 ## 校验与构建
 
-v0.27.1 的 Windows x64 本地预览包为 `Larp-Launcher-v0.27.1-brand-themes-preview-win-x64.zip`，解压后运行 `Larp-Launcher-0.27.1.exe`。
-
-v0.27.0 正式发布的 Windows x64 免安装包为 `larp-launcher-zh-v0.27.0-win-x64.zip`，源码包为 `v0.27.0-source.zip`。可用正式发布附带的 `SHA256SUMS.txt` 校验。
+Windows x64 免安装包为 `larp-launcher-zh-v0.27.1-win-x64.zip`，源码包为 `v0.27.1-source.zip`。解压免安装包后运行 `Larp-Launcher-0.27.1.exe`。可对照发布说明核验两个包的 SHA-256。
 
 ```powershell
-Get-FileHash .\larp-launcher-zh-v0.27.0-win-x64.zip, .\v0.27.0-source.zip -Algorithm SHA256
+Get-FileHash .\larp-launcher-zh-v0.27.1-win-x64.zip, .\v0.27.1-source.zip -Algorithm SHA256
 ```
 
 在安装了 .NET Framework 4.8 的 64 位 Windows 上，从本仓库的 `launcher-zh` 目录运行。
@@ -144,4 +142,4 @@ Get-FileHash .\larp-launcher-zh-v0.27.0-win-x64.zip, .\v0.27.0-source.zip -Algor
 .\build.ps1 -OutputPath '.\Larp 启动器.exe'
 ```
 
-这是 Carrylin104 的社区启动器。免安装包包含启动器、两份适配脚本、使用说明和许可证。仓库中保留的 `bin/launch.ps1` 基于上游 v1.2.3 脚本，遵循 GPL-3.0-or-later。 [许可证](../LICENSE)
+这是 Carrylin104 的社区启动器。免安装包包含启动器、三份适配脚本、使用说明和许可证。仓库中保留的 `bin/launch.ps1` 基于上游 v1.2.3 脚本，遵循 GPL-3.0-or-later。 [许可证](../LICENSE.txt)

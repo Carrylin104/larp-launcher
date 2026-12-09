@@ -113,13 +113,22 @@ namespace LarpLauncher
 
         internal static string QuotePowerShell(string value) { return "'" + value.Replace("'", "''") + "'"; }
 
-        internal static string LaunchCommand(string script, string scriptFolder, IDictionary<string, string> overrides, string arguments)
+        internal static string LaunchCommand(string script, string scriptFolder, IDictionary<string, string> overrides, string arguments, int? cardBudget = null)
         {
             const string start = "$logs = Join-Path $here 'logs'";
             if (script.IndexOf(start, StringComparison.Ordinal) < 0 || script.IndexOf(start, StringComparison.Ordinal) != script.LastIndexOf(start, StringComparison.Ordinal))
                 throw new IOException(EditorField.L("启动脚本缺少已知的设置入口。", "The script has no recognized settings insertion point."));
             var assignments = overrides.Select(pair => "$env:" + pair.Key + " = " + QuotePowerShell(pair.Value));
             script = script.Replace("$PSScriptRoot", QuotePowerShell(scriptFolder));
+            if (cardBudget.HasValue)
+            {
+                const string boundary = "$args_ += '--'";
+                int insertAt = script.IndexOf(boundary, StringComparison.Ordinal);
+                if (insertAt < 0 || insertAt != script.LastIndexOf(boundary, StringComparison.Ordinal))
+                    throw new IOException(EditorField.L("无法识别显存预算参数的插入位置。", "No recognized position for the VRAM budget argument."));
+                script = script.Insert(insertAt, "$args_ += @('--card-budget', '" +
+                    cardBudget.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) + "')\r\n");
+            }
             return "& {\r\n" + script.Replace(start, String.Join("\r\n", assignments) + "\r\n" + start) + "\r\n} " + arguments;
         }
     }
@@ -138,14 +147,14 @@ namespace LarpLauncher
             WithSessionConfigLock(() => edit.Write(changed));
         }
 
-        private string TunedStartArguments(string path, ScriptKind kind, bool adapter, string arguments, bool noMods)
+        private string TunedStartArguments(string path, ScriptKind kind, bool adapter, string arguments, bool noMods, int? cardBudget)
         {
             var edit = TuningEdit();
             var overrides = RuntimeTuning.Video.Concat(RuntimeTuning.Controller)
                 .Select(field => new { field.Key, Value = RuntimeTuning.Read(edit, field) })
                 .Where(pair => pair.Value.Length != 0).ToDictionary(pair => pair.Key, pair => pair.Value);
             if (noMods) overrides.Add("LARP_NO_MODS", "1");
-            if (overrides.Count == 0) return "-File \"" + path + "\"" + arguments;
+            if (overrides.Count == 0 && !cardBudget.HasValue) return "-File \"" + path + "\"" + arguments;
 
             byte[] bytes = File.ReadAllBytes(path);
             string expected = adapter ? (kind == ScriptKind.Enhanced ? HomeEnhancedHash : kind == ScriptKind.Stock130 ? Home130Hash : HomeStockHash) :
@@ -155,7 +164,7 @@ namespace LarpLauncher
                     throw new IOException(EditorField.L("启动脚本已更改，请重新读取。", "The launch script changed. Reload before launching."));
             string command;
             using (var reader = new StreamReader(new MemoryStream(bytes)))
-                command = RuntimeTuning.LaunchCommand(reader.ReadToEnd(), Path.GetDirectoryName(path), overrides, arguments);
+                command = RuntimeTuning.LaunchCommand(reader.ReadToEnd(), Path.GetDirectoryName(path), overrides, arguments, cardBudget);
             return "-EncodedCommand " + Convert.ToBase64String(Encoding.Unicode.GetBytes(command));
         }
     }

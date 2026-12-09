@@ -24,6 +24,7 @@ namespace LarpLauncher
             @"pipelines: the title's render phases are built.*?\bms\s*=\s*([0-9.]+)");
         internal static readonly Regex Memory = new Regex(@"card.s own in use (\d+) MB of a budget of (\d+) MB", RegexOptions.Compiled);
         internal static readonly Regex GpuBusy = new Regex(@"the card about (\d+)% busy", RegexOptions.Compiled);
+        private static readonly Regex ConfirmedCardBudget = new Regex(@"larp_gpu::cardmem:\s+card memory: budget (\d+) MB \(--card-budget\)");
         private const string QueueFinished = "pipelines: every queued one is made, the title gets its input";
 
         public long StartedUtc { get; set; }
@@ -41,6 +42,7 @@ namespace LarpLauncher
         public int? PeakVramMb { get; set; }
         public int? VramBudgetAtPeakMb { get; set; }
         public int? PeakGpuPercent { get; set; }
+        public int? FrameProtectionBudget { get; set; }
 
         private static double Value(Match match, int group)
         {
@@ -48,7 +50,7 @@ namespace LarpLauncher
             return Double.TryParse(match.Groups[group].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out value) ? value : 0;
         }
 
-        internal static SessionPerformance Read(string path, string preset)
+        internal static SessionPerformance Read(string path, string preset, FrameProtectionReceipt receipt = null)
         {
             var result = new SessionPerformance { Preset = preset };
             var samples = new HashSet<string>(StringComparer.Ordinal);
@@ -57,14 +59,14 @@ namespace LarpLauncher
             // still exist after the same timestamped records have been appended to stdout.
             foreach (string file in new[] { path, path + ".err" })
             {
-                result.ReadStream(file, samples, ref latest);
+                result.ReadStream(file, samples, ref latest, receipt);
             }
             if (result.queueStart > 0 && result.queueFinish >= result.queueStart)
                 result.PipelineQueueMs = TimeSpan.FromTicks(result.queueFinish - result.queueStart).TotalMilliseconds;
             return result;
         }
 
-        private void ReadStream(string path, ISet<string> samples, ref long latest)
+        private void ReadStream(string path, ISet<string> samples, ref long latest, FrameProtectionReceipt receipt)
         {
             int frames = 0;
             double median = 0, p99 = 0;
@@ -74,6 +76,12 @@ namespace LarpLauncher
                 string line = Ansi.Replace(raw, "");
                 long stamp = Stamp(line);
                 if (stamp > 0 && (StartedUtc == 0 || stamp < StartedUtc)) StartedUtc = stamp;
+                if (receipt != null && !FrameProtectionBudget.HasValue && stamp >= receipt.Started &&
+                    stamp - receipt.Started <= TimeSpan.FromMinutes(2).Ticks)
+                {
+                    var budget = ConfirmedCardBudget.Match(line);
+                    if (budget.Success && Value(budget, 1) == receipt.Budget) FrameProtectionBudget = receipt.Budget;
+                }
                 var interval = Intervals.Match(line);
                 if (interval.Success)
                 {
@@ -150,6 +158,59 @@ namespace LarpLauncher
             internal long QueueStarted;
         }
 
+        internal static IEnumerable<FrameWindow> ReadFrameWindows(string tail)
+        {
+            var samples = new List<FrameWindow>();
+            FrameWindow window = null;
+            long intervalStamp = 0;
+            double median = 0, p99 = 0;
+            long pairTicks = TimeSpan.FromSeconds(2).Ticks;
+            foreach (string raw in tail.Split('\n'))
+            {
+                string line = raw.TrimEnd('\r');
+                if (line.StartsWith("────────", StringComparison.Ordinal))
+                {
+                    if (window != null) samples.Add(window);
+                    window = null;
+                    intervalStamp = 0;
+                    continue;
+                }
+                if (line.IndexOf("larp_gpu::host:", StringComparison.Ordinal) < 0) continue;
+                long stamp = Stamp(line);
+                if (stamp == 0) continue;
+                var interval = Intervals.Match(line);
+                var rate = Rate.Match(line);
+                if (interval.Success || rate.Success)
+                {
+                    if (window != null) samples.Add(window);
+                    window = null;
+                    if (interval.Success)
+                    {
+                        median = Value(interval, 2);
+                        p99 = Value(interval, 3);
+                        intervalStamp = Value(interval, 1) > 0 && median > 0 && p99 >= median ? stamp : 0;
+                    }
+                    else
+                    {
+                        window = new FrameWindow { Stamp = stamp, Median = median, P99 = p99,
+                            Playable = intervalStamp > 0 && stamp >= intervalStamp && stamp - intervalStamp <= pairTicks &&
+                                Value(rate, 1) > 0 && Value(rate, 2) > 8 && Value(rate, 3) == 0 };
+                        intervalStamp = 0;
+                    }
+                    continue;
+                }
+                if (window == null || stamp < window.Stamp || stamp - window.Stamp > pairTicks) continue;
+                var memory = Memory.Match(line);
+                if (!memory.Success) continue;
+                window.Used = (int)Value(memory, 1);
+                window.Budget = (int)Value(memory, 2);
+                samples.Add(window);
+                window = null;
+            }
+            return samples.GroupBy(sample => sample.Stamp)
+                .Select(group => group.OrderByDescending(sample => sample.Budget).First()).OrderBy(sample => sample.Stamp);
+        }
+
         internal static Telemetry ReadTelemetry(string tail, long since)
         {
             var result = new Telemetry();
@@ -214,7 +275,13 @@ namespace LarpLauncher
             return frames + "  |  " + (PipelineQueueMs.HasValue
                 ? String.Format(UiText.T("首批管线队列约 {0:F2} 秒"), PipelineQueueMs.Value / 1000)
                 : PipelineMs.HasValue ? String.Format(UiText.T("启动管线等待 {0:F2} 秒"), PipelineMs.Value / 1000)
-                : UiText.T("启动管线耗时未记录"));
+                : UiText.T("启动管线耗时未记录")) +
+                (FrameProtectionBudget.HasValue ? "  |  " + FrameProtectionLabel() : "");
+        }
+
+        internal string FrameProtectionLabel()
+        {
+            return String.Format(EditorField.L("已使用帧时间保护 · {0:N0} MiB", "Frame-time protection applied · {0:N0} MiB"), FrameProtectionBudget);
         }
     }
 
@@ -244,6 +311,7 @@ namespace LarpLauncher
             var old = history.FirstOrDefault(item => item.StartedUtc == session.StartedUtc);
             if (old != null && old.Windows > session.Windows) return;
             if (old != null && session.Preset == null) session.Preset = old.Preset;
+            if (old != null && !session.FrameProtectionBudget.HasValue) session.FrameProtectionBudget = old.FrameProtectionBudget;
             history.RemoveAll(item => item.StartedUtc == session.StartedUtc);
             history.Add(session);
             GameFiles.WriteText(file, previous, new JavaScriptSerializer().Serialize(history.OrderByDescending(item => item.StartedUtc).Take(30)));
@@ -269,12 +337,13 @@ namespace LarpLauncher
             {
                 string preset = sessionPresetLabel;
                 int epoch = performanceEpoch;
-                var result = await Task.Run(() => SessionPerformance.Read(game.LogPath, preset));
+                var result = await Task.Run(() => SessionPerformance.Read(game.LogPath, preset, game.ReadFrameProtection().LastStart));
                 if (epoch != performanceEpoch) return;
                 currentPerformance = result;
                 lastPerformanceWrite = stamp;
                 if (archivingPerformance && !busy) SavePerformanceHistory(result);
                 RefreshSessionPerformanceText();
+                RefreshFrameProtection();
             }
             catch (IOException e) { if (tab == 2) Say(e.Message, true); }
             catch (UnauthorizedAccessException e) { if (tab == 2) Say(e.Message, true); }
@@ -324,8 +393,8 @@ namespace LarpLauncher
             kpiVramVal.Text = (vramMb / 1024.0).ToString("0.00", CultureInfo.InvariantCulture) + " GB";
             if (budgetMb > 0)
             {
-                double pct = Math.Min(100, Math.Max(0, 100.0 * vramMb / budgetMb));
-                kpiVramBar.Value = pct;
+                double pct = Math.Max(0, 100.0 * vramMb / budgetMb);
+                kpiVramBar.Value = Math.Min(100, pct);
                 kpiVramBar.Visibility = Visibility.Visible;
                 if (kpiVramPct != null) kpiVramPct.Text = pct.ToString("0", CultureInfo.InvariantCulture) + "%";
                 kpiVramSub.Text = String.Format(CultureInfo.InvariantCulture, "{0:N0} / {1:N0} MB", vramMb, budgetMb) +
@@ -345,7 +414,11 @@ namespace LarpLauncher
             if (currentPerformance != null && currentPerformance.StartedUtc != 0)
             {
                 var past = recorded.FirstOrDefault(item => item.StartedUtc == currentPerformance.StartedUtc);
-                if (currentPerformance.Preset == null && past != null) currentPerformance.Preset = past.Preset;
+                if (past != null)
+                {
+                    if (currentPerformance.Preset == null) currentPerformance.Preset = past.Preset;
+                    if (!currentPerformance.FrameProtectionBudget.HasValue) currentPerformance.FrameProtectionBudget = past.FrameProtectionBudget;
+                }
                 recorded.RemoveAll(item => item.StartedUtc == currentPerformance.StartedUtc);
                 recorded.Insert(0, currentPerformance);
             }
@@ -358,6 +431,7 @@ namespace LarpLauncher
 
         private string UpdateLiveTelemetry(string text)
         {
+            ObserveFrameProtection(text);
             var live = SessionPerformance.ReadTelemetry(text, launchedAt.UtcTicks);
             if (live.QueueStarted > 0 && liveQueueSince == 0) liveQueueSince = live.QueueStarted;
             string resources = "";
@@ -435,7 +509,8 @@ namespace LarpLauncher
                     double? average = item.Seconds > 0 ? (double?)(item.Frames / item.Seconds) : null;
                     string vram = Metric(item.PeakVramMb, "N0", " MB");
                     if (item.VramBudgetAtPeakMb.HasValue) vram += " / " + Metric(item.VramBudgetAtPeakMb, "N0", " MB");
-                    row(new[] { (item.Preset ?? UiText.T("未记录预设")) + Environment.NewLine + new DateTime(item.StartedUtc, DateTimeKind.Utc).ToLocalTime().ToString("MM-dd HH:mm"),
+                    row(new[] { (item.Preset ?? UiText.T("未记录预设")) + Environment.NewLine + new DateTime(item.StartedUtc, DateTimeKind.Utc).ToLocalTime().ToString("MM-dd HH:mm") +
+                                (item.FrameProtectionBudget.HasValue ? Environment.NewLine + item.FrameProtectionLabel() : ""),
                         Metric(average, "F1", ""), Metric(item.Windows > 0 ? (double?)item.WorstP99 : null, "F1", " ms"), vram,
                         Metric(item.PeakGpuPercent, "N0", "%"), Metric((item.PipelineQueueMs ?? item.PipelineMs) / 1000, "F1", " s") }, false);
                 }

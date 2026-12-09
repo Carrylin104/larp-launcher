@@ -30,7 +30,7 @@ $extraSrc=@();if($RegressionTests){$extraSrc=@((Join-Path $source "tests\Astra13
     (Join-Path $source 'GameFiles.cs') (Join-Path $source 'RuntimeBundle.cs') (Join-Path $source 'RuntimeUpdate.cs') `
     (Join-Path $source 'ReleaseCatalog.cs') (Join-Path $source 'OfficialInventory.cs') (Join-Path $source 'OfficialDirectoryPane.cs') (Join-Path $source 'SaveLibrary.cs') `
     (Join-Path $source 'ManagementPanels.cs') (Join-Path $source 'StartupChecks.cs') (Join-Path $source 'LauncherBackground.cs') `
-    (Join-Path $source 'SupportTools.cs') (Join-Path $source 'SessionPerformance.cs') (Join-Path $source 'PersonalPresets.cs') (Join-Path $source 'SaveManagement.cs') `
+    (Join-Path $source 'SupportTools.cs') (Join-Path $source 'SessionPerformance.cs') (Join-Path $source 'FrameTimeProtection.cs') (Join-Path $source 'PersonalPresets.cs') (Join-Path $source 'SaveManagement.cs') `
     ('/reference:' + (Join-Path $framework 'System.Windows.Forms.dll')) ('/reference:' + (Join-Path $framework 'System.Drawing.dll')) `
     (Join-Path $source 'RuntimeTuning.cs') (Join-Path $source 'DesktopFeatures.cs') (Join-Path $source 'QuickInstall.cs') (Join-Path $source 'ModCenter.cs') (Join-Path $source 'PluginMarket.cs') (Join-Path $source 'GithubModSource.cs') (Join-Path $source 'PreparedModPackage.cs') (Join-Path $source 'CacheSnapshots.cs') (Join-Path $source 'LauncherReleaseCheck.cs') `
     (Join-Path $source 'SessionOptions.cs') (Join-Path $source 'ControlBindings.cs') (Join-Path $source 'SettingsDiagnosis.cs') (Join-Path $source 'SessionToolsPane.cs') (Join-Path $source 'TrainerPane.cs') `

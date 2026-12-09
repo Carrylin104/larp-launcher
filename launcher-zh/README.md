@@ -4,6 +4,12 @@
 
 [项目主页](https://github.com/Carrylin104/larp-launcher) · [发布历史](https://github.com/Carrylin104/larp-launcher/releases) · [Larp 上游指南](https://github.com/larpcity/larp/blob/main/docs/setup-and-quickstart.md)
 
+## v0.26.0 的帧时间保护
+
+在「画面设置」勾选「自动调整显存预算」。显存持续吃紧且原生慢帧增加时，启动器会在下一次匹配的启动中传入一次预算。官方 Windows NVIDIA v1.3.0 在启动时读取预算。关闭开关会取消待应用预算，切换运行库或调整画质也会使待应用预算失效。运行库确认后，帧率历史会标记该场次。
+
+显存预算影响 Larp 回收缓存纹理的时机。画质预设、分辨率、流送预算和帧生成仍由你的配置控制。可以用同一存档和场景对比原生 P99 和显存峰值，并观察远处贴图的加载。 [Larp 1.3.0 参数文档](https://github.com/larpcity/larp/blob/v1.3.0/docs/environment-variables.md)
+
 ## v0.25.0 的启动器快捷安装
 
 - **自动识别并部署到游戏目录**：从桌面、下载目录或任意非游戏文件夹打开启动器时，会自动扫描本机 GTA VI / Larp 目录并弹出「快捷安装到游戏目录」向导；一键确认后自动复制启动器 EXE、两份 `Larp.Home.v021` 适配脚本与 `LarpCityExtras`（仅补全缺失文件），自动生成 `game-dir.txt` 并直接从游戏目录启动（可选同时创建桌面快捷方式）。也可以随时在首页点击「快捷安装到游戏目录」手动迁移或覆盖升级，或使用 `--no-quick-install` 跳过自动引导。
@@ -110,10 +116,10 @@
 
 ## 校验与构建
 
-Windows x64 免安装包文件名为 `larp-launcher-zh-v0.25.0-win-x64.zip`，源码包为 `v0.25.0-source.zip`。可用同目录下的 `SHA256SUMS.txt` 校验文件。
+Windows x64 免安装包文件名为 `Larp-0.26.0-for-1.3.0-win-x64.zip`，源码包为 `Larp-0.26.0-for-1.3.0-source.zip`。可用同目录下的 `SHA256SUMS.txt` 校验文件。
 
 ```powershell
-Get-FileHash .\larp-launcher-zh-v0.25.0-win-x64.zip, .\v0.25.0-source.zip -Algorithm SHA256
+Get-FileHash .\Larp-0.26.0-for-1.3.0-win-x64.zip, .\Larp-0.26.0-for-1.3.0-source.zip -Algorithm SHA256
 ```
 
 在安装了 .NET Framework 4.8 的 64 位 Windows 上，从本仓库的 `launcher-zh` 目录运行。

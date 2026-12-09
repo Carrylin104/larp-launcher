@@ -17,8 +17,8 @@ using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Threading;
 
-[assembly: AssemblyFileVersion("0.25.0.134")]
-[assembly: AssemblyInformationalVersion("0.25.0-rc.4+larp1.3.0")]
+[assembly: AssemblyFileVersion("0.26.0.1")]
+[assembly: AssemblyInformationalVersion("0.26.0+larp1.3.0")]
 
 namespace LarpLauncher
 {
@@ -78,7 +78,7 @@ namespace LarpLauncher
         private TextBlock installedRuntime, runtimeDetails, rollbackNotice, updateDetails;
         private Button importUpdate, applyUpdate, restoreUpdate, homeRestoreUpdate;
         private string rollbackFingerprint, rollbackLabel, rollbackError;
-        private const string LauncherVersion = "v0.25.0-rc.4";
+        private const string LauncherVersion = "v0.26.0";
         private int tab;
         private TextBlock optionCount;
         private ComboBox searchScope;
@@ -550,6 +550,8 @@ namespace LarpLauncher
             clearCache = null;
             segSeriesX = segSeriesS = null;
             homeHeroSummary = null;
+            automaticFrameProtection = null;
+            frameProtectionText = null;
             if (index == HomeTab) content.Children.Add(HomePane());
             else if (index == 0) content.Children.Add(PicturePane());
             else if (index == 1) content.Children.Add(AdvancedPane());
@@ -591,6 +593,7 @@ namespace LarpLauncher
             }
             AddGroup(panel, UiText.T("分辨率与帧率"),
                 new[] { "resolution", "frame_rate", "scaling_mode", "sync_interval" });
+            panel.Children.Add(FrameProtectionRow());
             AddGroup(panel, UiText.T("超分辨率与帧生成"),
                 new[] { "upscaler", "upscaler_mode", "frame_generation", "frame_generator",
                     "upscaler_sharpening", "reflex" });
@@ -1435,12 +1438,19 @@ namespace LarpLauncher
             sessionPresetLabel = namedHome >= 0 ? HomePreset.All[namedHome].Name :
                 sessionPersonalPreset != null && sessionPersonalPreset.Values.All(pair => String.Equals(baseline.Get(pair.Key), pair.Value, StringComparison.OrdinalIgnoreCase))
                 ? sessionPersonalPreset.Name : UiText.T("手动画质");
+            var startTime = DateTimeOffset.UtcNow;
+            var protection = game.ReadFrameProtection();
+            string protectionScope = protection.Automatic && protection.Next != null ? CurrentProtectionScope() : null;
+            launchProcess = game.StartWithFrameProtection(protectionScope, startTime.UtcTicks, cardBudget =>
+                Process.Start(cardBudget.HasValue
+                    ? game.LaunchInfo(chinese, console.SelectedIndex == 1, intro.IsChecked == true, builtInLanguage,
+                        namedHome >= 0, cleanLaunch, cardBudget) : info));
             currentPerformance = null;
             performanceEpoch++;
             lastPerformanceWrite = default(DateTime);
-            launchedAt = DateTimeOffset.UtcNow;
+            launchedAt = startTime;
             liveQueueSince = 0;
-            launchProcess = Process.Start(info);
+            frameMonitor = new FrameTimeProtection();
             cleanLaunch = false;
             busy = true;
             UpdateControls();
@@ -1484,7 +1494,11 @@ namespace LarpLauncher
                 if (tab == 2 && ticks % 2 == 0) RefreshLog();
                 else if (busy && ticks % 2 == 0) UpdateLiveTelemetry(game.LogTail());
                 if ((tab == 2 && ticks % 4 == 0) || (busy && ticks % 32 == 0)) UpdateSessionPerformance();
-                if (ticks % 4 == 0) ScanSaveInbox(false);
+                if (ticks % 4 == 0)
+                {
+                    ScanSaveInbox(false);
+                    if (!busy) RefreshFrameProtection();
+                }
             }
             catch (Exception e) { Say(e.Message, true); }
         }
@@ -1532,6 +1546,7 @@ namespace LarpLauncher
             UpdateVersionControls();
             RefreshSaveControls();
             RefreshHomeState();
+            RefreshFrameProtection();
             RefreshTrainerControls();
             UpdateSupportControls();
             UpdatePersonalPresetControls();

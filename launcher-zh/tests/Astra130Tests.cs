@@ -23,6 +23,36 @@ internal static class Astra130Tests{
          System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
      try
      {
+         var autoField = typeof(LauncherWindow).GetField("automaticFrameProtection", instancePrivate);
+         var tabSelector = typeof(LauncherWindow).GetMethod("SelectTab", instancePrivate);
+         Check(autoField.GetValue(window) == null, "home has no automatic VRAM control");
+         tabSelector.Invoke(window, new object[] { 0 });
+         var autoProtection = (System.Windows.Controls.CheckBox)autoField.GetValue(window);
+         Check(autoProtection != null && autoProtection.IsChecked == false, "graphics settings have an opt-in automatic VRAM checkbox");
+         autoProtection.IsChecked = true;
+         autoProtection.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+         Check(new GameFiles(root).ReadFrameProtection().Automatic, "graphics checkbox saves automatic protection immediately");
+         autoProtection.IsChecked = false;
+         autoProtection.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+         tabSelector.Invoke(window, new object[] { 6 });
+         var game = new GameFiles(root);
+         var telemetryAt = DateTime.UtcNow;
+         game.SetAutomaticFrameProtection(true, telemetryAt.AddSeconds(-50).Ticks);
+         var busyField = typeof(LauncherWindow).GetField("busy", instancePrivate);
+         var gameFolder = typeof(LauncherWindow).GetField("gameDirectory", instancePrivate);
+         string previousFolder = (string)gameFolder.GetValue(window);
+         busyField.SetValue(window, true);
+         gameFolder.SetValue(window, root);
+         typeof(LauncherWindow).GetField("launchedAt", instancePrivate).SetValue(window, new DateTimeOffset(telemetryAt.AddMinutes(-1)));
+         string pressureLog = FrameWindowLog(telemetryAt.AddSeconds(-16), 10700, 65) +
+             FrameWindowLog(telemetryAt.AddSeconds(-11), 11200, 60) + FrameWindowLog(telemetryAt.AddSeconds(-6), 10800, 35);
+         typeof(LauncherWindow).GetMethod("ObserveFrameProtection", instancePrivate).Invoke(window, new object[] { pressureLog });
+         Check(game.ReadFrameProtection().Next != null && game.ReadFrameProtection().Next.Budget == 10496,
+             "launcher schedules the budget automatically while the graphics tab is closed");
+         game.SetAutomaticFrameProtection(false, telemetryAt.Ticks);
+         busyField.SetValue(window, false);
+         gameFolder.SetValue(window, previousFolder);
+
          var home = (System.Windows.Controls.Button)typeof(LauncherWindow).GetField("homeRestoreUpdate",instancePrivate).GetValue(window);
          Check(home.IsEnabled && home.Visibility==System.Windows.Visibility.Visible && home.Content.ToString().Contains("v1.2.4"),
              "Home displays an enabled shortcut with the exact previous runtime");
@@ -163,6 +193,95 @@ internal static class Astra130Tests{
      Reject(()=>PreparedModPackage.ValidatePlugin(wrongArchitecture),"Win32 binary is refused by the x64 plugin installer");
  }
 
+ private static string FrameWindowLog(DateTime time, int used, double p99, int pipelines = 0)
+ {
+     Func<int,string> prefix = milliseconds => time.AddMilliseconds(milliseconds).ToString("o") + " INFO larp_gpu::host: ";
+     return prefix(0) + "times between presents over 120 frames: median 30.0, 95th percentile 34.0, 99th " +
+         p99.ToString(System.Globalization.CultureInfo.InvariantCulture) + "\n" +
+         prefix(1) + "30.0 fps, 33.3 ms, 381 draws/frame; pipelines (" + pipelines + " being made)\n" +
+         prefix(2) + "card's own in use " + used + " MB of a budget of 11175 MB\n";
+ }
+
+ private static void CheckFrameProtection(string box)
+ {
+     var start = new DateTime(2026, 12, 9, 12, 0, 0, DateTimeKind.Utc);
+     var latest = start.AddSeconds(31);
+     string first = FrameWindowLog(start.AddSeconds(20), 10700, 65);
+     string second = FrameWindowLog(start.AddSeconds(25), 11200, 60);
+     string third = FrameWindowLog(start.AddSeconds(30), 10800, 35);
+     string windows = first + second + third;
+     Func<string,int?> monitor = tail => new FrameTimeProtection().Observe(SessionPerformance.ReadFrameWindows(tail), start.Ticks, latest.Ticks);
+     Check(monitor(windows) == 11175, "three pressure windows with two slow P99 trigger protection, including usage above budget");
+     Check(monitor(first + first + second + second) == null, "duplicate log windows do not count as sustained pressure");
+     Check(monitor(first + FrameWindowLog(start.AddSeconds(25), 10800, 35) + third) == null, "single slow frame window is ignored");
+     Check(monitor(first + FrameWindowLog(start.AddSeconds(25), 10900, 80, 800) + third) == null, "pipeline compilation breaks the pressure sequence");
+     Check(monitor(first + FrameWindowLog(start.AddSeconds(25), 1024, 313.6) + third) == null, "slow frames with available VRAM do not trigger protection");
+     Check(monitor(windows.Replace("11175 MB", "0 MB")) == null, "missing system budget cannot schedule protection");
+     Check(monitor(first + second.Substring(0, second.LastIndexOf('\n', second.Length - 2)) + "\n──────── 运行诊断 ────────\n" +
+         second.Substring(second.LastIndexOf('\n', second.Length - 2) + 1) + third) == null, "partial records cannot pair across log streams");
+     Check(new FrameTimeProtection().Observe(SessionPerformance.ReadFrameWindows(windows), start.AddSeconds(10).Ticks, latest.Ticks) == null &&
+         new FrameTimeProtection().Observe(SessionPerformance.ReadFrameWindows(windows), start.Ticks, latest.AddMinutes(1).Ticks) == null,
+         "startup samples and expired samples are ignored");
+     Check(new FrameTimeProtection().Observe(SessionPerformance.ReadFrameWindows(windows), start.Ticks, latest.Ticks, start.AddSeconds(23).Ticks) == null,
+         "samples from before switching on cannot schedule protection");
+     var incremental = new FrameTimeProtection();
+     incremental.Observe(SessionPerformance.ReadFrameWindows(first + second), start.Ticks, start.AddSeconds(26).Ticks);
+     Check(incremental.Observe(SessionPerformance.ReadFrameWindows(third), start.Ticks, latest.Ticks) == 11175,
+         "rolling samples survive log-tail truncation");
+     Check(FrameTimeProtection.RecommendBudget(11175, null) == 10496 && FrameTimeProtection.RecommendBudget(11175, 10000) == null &&
+         FrameTimeProtection.RecommendBudget(10620, null) == 10240 && FrameTimeProtection.RecommendBudget(10414, null) == null &&
+         FrameTimeProtection.RecommendBudget(3300, null) == null, "budget math and Larp allocation safeguards");
+
+     var game = new GameFiles(Path.Combine(box, "frame-guard"));
+     string settings = "[picture]\nresolution=2560x1440\nframe_generation=4x\n";
+     Write(game.SettingsPath, settings);
+     Write(game.OptionsPath, "stream_budget=3200\nframe_rate=60\n");
+     string menu = Path.Combine(game.TitleDataPath, "menu_style.ini");
+     Write(menu, "card_budget=8000\ncard_budget = 10600\n");
+     string scope = game.FrameProtectionScope(box, StableWindows.Exe130, false, -1);
+     int? sent = null;
+     Func<int?, System.Diagnostics.Process> capture = budget => { sent = budget; return null; };
+     long enabled = start.Ticks;
+     Action queue = () => game.ScheduleAutomaticFrameProtection(scope, 11175, latest.Ticks, enabled);
+     queue();
+     Check(game.ReadFrameProtection().Next == null, "disabled automatic protection cannot schedule a budget");
+     game.SetAutomaticFrameProtection(true, enabled);
+     queue();
+     var reopened = new GameFiles(game.Root).ReadFrameProtection();
+     Check(reopened.Automatic && reopened.Next.Budget == 10496, "automatic budget and opt-in survive launcher restart");
+     Reject(() => game.StartWithFrameProtection(scope, latest.Ticks, budget => { throw new IOException(); }), "failed process start");
+     Check(game.ReadFrameProtection().Next != null, "failed start retains automatic budget");
+     game.StartWithFrameProtection(scope, latest.Ticks, capture);
+     var receipt = game.ReadFrameProtection().LastStart;
+     Check(sent == 10496 && receipt.Budget == 10496 && game.ReadFrameProtection().Next == null &&
+         game.ReadFrameProtection().Automatic, "budget is used once and automatic mode stays enabled");
+     game.StartWithFrameProtection(scope, latest.Ticks, capture);
+     Check(!sent.HasValue, "subsequent ordinary launch has no budget override");
+     queue();
+     game.SetAutomaticFrameProtection(false, latest.Ticks);
+     game.StartWithFrameProtection(scope, latest.Ticks, capture);
+     Check(!sent.HasValue && game.ReadFrameProtection().Next == null, "turning off clears a scheduled budget");
+     enabled++;
+     game.SetAutomaticFrameProtection(true, enabled);
+     game.ScheduleAutomaticFrameProtection(scope, 11175, latest.Ticks, enabled - 1);
+     Check(game.ReadFrameProtection().Next == null, "samples from an earlier opt-in cannot arm a new opt-in");
+     queue();
+     game.StartWithFrameProtection(scope, latest.AddHours(24).Ticks, capture);
+     Check(!sent.HasValue, "queued protection expires after 24 hours");
+     queue();
+     game.StartWithFrameProtection(game.FrameProtectionScope(box, StableWindows.Exe130, true, -1), latest.Ticks, capture);
+     Check(!sent.HasValue, "changed console invalidates scheduled budget");
+     Write(menu, "card_budget=9000");
+     queue();
+     game.StartWithFrameProtection(scope, latest.Ticks, capture);
+     Check(!sent.HasValue && File.ReadAllText(game.SettingsPath) == settings &&
+         File.ReadAllText(game.OptionsPath) == "stream_budget=3200\nframe_rate=60\n", "manual cap and graphics and streaming options are preserved");
+     string confirmation = latest.AddSeconds(1).ToString("o") + " INFO larp_gpu::cardmem: card memory: budget 10496 MB (--card-budget)\n";
+     Write(game.LogPath + ".err", confirmation + FrameWindowLog(latest.AddSeconds(5), 9900, 32));
+     Check(SessionPerformance.Read(game.LogPath, null, receipt).FrameProtectionBudget == 10496 &&
+         !SessionPerformance.Read(game.LogPath, null).FrameProtectionBudget.HasValue, "history requires a runtime confirmation and matching protected launch");
+ }
+
  [STAThread] static void Main(string[] a){
   if(a.Length!=3)throw new ArgumentException("Usage: tests.exe original-v1.3.0-FULL.zip original-v1.2.4-UPDATE.zip launcher-output-folder");
   AppContext.SetSwitch("Switch.System.IO.UseLegacyPathHandling",false);
@@ -228,6 +347,15 @@ internal static class Astra130Tests{
   Check(!g.LaunchInfo(false,false,false).Arguments.Contains("Home")&&!g.LaunchInfo(false,false,false).Arguments.Contains("-SeriesS"),"ordinary launch uses stock default (no forced console)");
   Check(g.LaunchInfo(false,true,true,false,true).Arguments.Contains("Larp.Home.v130.Stock.ps1\" -SeriesS -Intro"),"named Series S and intro reach new adapter");
   Check(g.LaunchInfo(false,false,false,false,true).Arguments.Contains("Larp.Home.v130.Stock.ps1\""),"named Series X selects pinned adapter");
+  var oldLogFilter = Environment.GetEnvironmentVariable("RUST_LOG");
+  try
+  {
+      Environment.SetEnvironmentVariable("RUST_LOG", "warn");
+      Check(g.LaunchInfo(false,false,false).EnvironmentVariables["RUST_LOG"] == "warn,larp_gpu::host=info" &&
+          g.LaunchInfo(false,false,false,false,false,false,10496).EnvironmentVariables["RUST_LOG"].EndsWith(",larp_gpu::cardmem=info"),
+          "inherited warn retains required pressure telemetry and protected runtime confirmation");
+  }
+  finally { Environment.SetEnvironmentVariable("RUST_LOG", oldLogFilter); }
   var cmd=g.LaunchInfo(false,false,false,false,true,true).Arguments.Split(' ').Last();Check(Encoding.Unicode.GetString(Convert.FromBase64String(cmd)).Contains("$env:LARP_NO_MODS = '1'"),"tuned home script fingerprint path");
   Reject(()=>g.LaunchInfo(true,false,false),"stock cannot receive enhanced language switch");
   var adpath=Path.Combine(box,"Larp.Home.v130.Stock.ps1");File.AppendAllText(adpath,"\n# changed");Reject(()=>g.LaunchInfo(false,false,false,false,true),"changed adapter refused");File.Copy(Path.Combine(a[2],"Larp.Home.v130.Stock.ps1"),adpath,true);
@@ -244,5 +372,6 @@ internal static class Astra130Tests{
   Reject(()=>g.LaunchInfo(false,false,false),"v1.3.0 exe + v1.2.4 script rejected");CopyPair(a[0],box);File.Copy(Path.Combine(oldBin,"bin","larp.exe"),g.RuntimePath(false),true);
   Reject(()=>g.LaunchInfo(false,false,false),"v1.2.4 exe + v1.3.0 script rejected");File.WriteAllText(g.RuntimePath(false),"not a runtime");Reject(()=>g.LaunchInfo(false,false,false),"unknown executable + v1.3.0 script rejected");
   CheckPluginMarket(box);
+  CheckFrameProtection(box);
   Console.WriteLine("TOTAL="+count+" -- NO RUNTIME EXECUTED"); 
  }}}

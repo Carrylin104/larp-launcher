@@ -23,11 +23,14 @@ $cases=@(
  @{name='ordinary S with intro';home=$false;s=$true;intro=$true;want='series-s';budget='1048576';mods=$false},
  @{name='home X explicit';home=$true;s=$false;intro=$false;want='series-x';budget='1';mods=$false},
  @{name='home S explicit with intro';home=$true;s=$true;intro=$true;want='series-s';budget='2000';mods=$false},
- @{name='tuned home X without mods';home=$true;s=$false;intro=$true;want='series-x';budget='default';mods=$true}
+ @{name='tuned home X without mods';home=$true;s=$false;intro=$true;want='series-x';budget='default';mods=$true},
+ @{name='protected ordinary stock';home=$false;s=$false;intro=$false;want='';budget='3200';mods=$false;card=10496},
+ @{name='protected home X';home=$true;s=$false;intro=$false;want='series-x';budget='default';mods=$false;card=10496},
+ @{name='protected home S with intro and no mods';home=$true;s=$true;intro=$true;want='series-s';budget='1800';mods=$true;card=10496}
 )
 foreach($c in $cases){
  Set-Content -LiteralPath $options -Value @('future_key=keep','frame_rate=40',("stream_budget="+$c.budget)) -Encoding ASCII
- $start=$g.LaunchInfo($false,$c.s,$c.intro,$false,$c.home,$c.mods)
+ $start=$g.LaunchInfo($false,$c.s,$c.intro,$false,$c.home,$c.mods,$c.card)
  $exe=Join-Path $bin "larp.exe";$hold=Join-Path $root "runtime.sample";[IO.File]::Move($exe,$hold);[IO.File]::WriteAllText($exe,"Not an executable");$global:LarpFixtureCapture=$null
  try{
  if($start.Arguments -match '-EncodedCommand ([A-Za-z0-9+/=]+)$'){
@@ -39,7 +42,9 @@ foreach($c in $cases){
  [IO.File]::Copy($hold,$exe,$true);[IO.File]::Delete($hold);$r=$global:LarpFixtureCapture;if(!$r){throw 'No cmdlet intercepted'};$argsGot=$r.args; $at=[array]::IndexOf($argsGot,'--console')
  if($c.want){if($at -lt 0 -or $argsGot[$at+1] -ne $c.want){throw 'wrong console'}}elseif($at -ge 0){throw 'forced console at ordinary start'}
  $at=[array]::IndexOf($argsGot,'--stream-budget');if($c.budget -eq 'default'){if($at -ge 0){throw 'unexpected budget'}}elseif($at -lt 0 -or $argsGot[$at+1] -ne $c.budget){throw 'budget not propagated'}
+ $at=[array]::IndexOf($argsGot,'--card-budget');$boundary=[array]::IndexOf($argsGot,'--')
+ if($c.card){if($at -lt 0 -or $at+1 -ge $boundary -or $argsGot[$at+1] -ne $c.card){throw 'wrong card budget or positioned as a title argument'}}elseif($at -ge 0){throw 'unexpected card budget'}
  if(($argsGot -contains '-skipToIIS') -eq $c.intro -or $r.fps -ne '40' -or $argsGot[1] -ne ('"'+(Join-Path $game 'game_scarlett_master.exe')+'"') -or ($r.noMods -eq '1') -ne $c.mods -or $r.file -ne (Join-Path $bin 'larp.exe')){throw 'environment/intro/quoted title mismatch'}
  Write-Output ('PASS CAPTURE '+$c.name)
 }
-Write-Output 'TOTAL CAPTURES=5; runtime never executed.'
+Write-Output ('TOTAL CAPTURES='+$cases.Count+'; runtime never executed.')

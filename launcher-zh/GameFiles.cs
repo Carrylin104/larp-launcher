@@ -372,17 +372,20 @@ namespace LarpLauncher
             return false;
         }
 
-        public ProcessStartInfo LaunchInfo(bool chinese, bool seriesS, bool intro, bool builtInLanguage = false, bool namedHome = false, bool noMods = false)
+        public ProcessStartInfo LaunchInfo(bool chinese, bool seriesS, bool intro, bool builtInLanguage = false, bool namedHome = false,
+            bool noMods = false, int? cardBudget = null)
         {
             string powershell = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
             ScriptKind kind=DetectScript();
             if(kind!=ScriptKind.Enhanced && !StableWindows.Stock(kind))throw new IOException(UiText.T("未识别启动脚本，未生成启动命令。"));
+            if (cardBudget.HasValue && (kind != ScriptKind.Stock130 || cardBudget.Value < 3072 || cardBudget.Value > 1048576))
+                throw new IOException(EditorField.L("当前运行库或显存预算不适用。", "The runtime or VRAM budget does not support protection."));
             if(StableWindows.Stock(kind) && chinese)throw new IOException(UiText.T("官方标准脚本不支持指定中文参数。"));
             string language = StableWindows.Stock(kind)?"":builtInLanguage ? (chinese ? " -RuntimeLanguage zh-CN" : " -RuntimeLanguage en") :
                 (chinese ? " -Chinese" : "");
             string path = namedHome ? HomeAdapter(kind, chinese && !builtInLanguage) : ScriptPath;
             string arguments = language + (seriesS ? " -SeriesS" : "") + (intro ? " -Intro" : "");
-            var start = new ProcessStartInfo(powershell, "-NoProfile -ExecutionPolicy Bypass " + TunedStartArguments(path, kind, namedHome, arguments, noMods))
+            var start = new ProcessStartInfo(powershell, "-NoProfile -ExecutionPolicy Bypass " + TunedStartArguments(path, kind, namedHome, arguments, noMods, cardBudget))
             {
                 UseShellExecute = false,
                 CreateNoWindow = true,
@@ -390,6 +393,14 @@ namespace LarpLauncher
             };
             if (String.IsNullOrWhiteSpace(start.EnvironmentVariables["RUST_LOG"]))
                 start.EnvironmentVariables["RUST_LOG"] = "warn,larp_gpu::host=info,larp_gpu::pipeline::make=info";
+            else if (kind == ScriptKind.Stock130)
+            {
+                string filter = start.EnvironmentVariables["RUST_LOG"];
+                // Inherited levels such as "warn" suppress the measurements used by the monitor.
+                if (!filter.Split(',').Any(part => Regex.IsMatch(part.Trim(), @"^larp_gpu::host=(info|debug|trace)$", RegexOptions.IgnoreCase)))
+                    start.EnvironmentVariables["RUST_LOG"] = filter + ",larp_gpu::host=info";
+            }
+            if (cardBudget.HasValue) start.EnvironmentVariables["RUST_LOG"] += ",larp_gpu::cardmem=info";
             return start;
         }
 

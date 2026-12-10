@@ -8,13 +8,22 @@ Carrylin104's Windows x64 community launcher brings game startup, graphics setti
 
 | Version | Which package to choose | Download |
 | --- | --- | --- |
-| **v0.28.0 latest** | Windows x64 with official Larp v1.3.0 for Windows NVIDIA | [Windows x64 ZIP](https://github.com/Carrylin104/larp-launcher/releases/download/v0.28.0/larp-launcher-zh-v0.28.0-win-x64.zip) · [Source ZIP](https://github.com/Carrylin104/larp-launcher/releases/download/v0.28.0/v0.28.0-source.zip) · [SHA-256](https://github.com/Carrylin104/larp-launcher/releases/download/v0.28.0/SHA256SUMS.txt) · [Release notes](https://github.com/Carrylin104/larp-launcher/releases/tag/v0.28.0) |
+| **v0.28.5 latest** | Windows x64, local plug-in import, official Larp for Windows NVIDIA | [Windows x64 ZIP](https://github.com/Carrylin104/larp-launcher/releases/download/v0.28.5/larp-launcher-zh-v0.28.5-win-x64.zip) · [Source ZIP](https://github.com/Carrylin104/larp-launcher/releases/download/v0.28.5/v0.28.5-source.zip) · [SHA-256](https://github.com/Carrylin104/larp-launcher/releases/download/v0.28.5/SHA256SUMS.txt) · [Release notes](https://github.com/Carrylin104/larp-launcher/releases/tag/v0.28.5) |
+| **v0.28.0 previous release** | Windows x64 with official Larp v1.3.0 for Windows NVIDIA | [Windows x64 ZIP](https://github.com/Carrylin104/larp-launcher/releases/download/v0.28.0/larp-launcher-zh-v0.28.0-win-x64.zip) · [Source ZIP](https://github.com/Carrylin104/larp-launcher/releases/download/v0.28.0/v0.28.0-source.zip) · [SHA-256](https://github.com/Carrylin104/larp-launcher/releases/download/v0.28.0/SHA256SUMS.txt) · [Release notes](https://github.com/Carrylin104/larp-launcher/releases/tag/v0.28.0) |
 | **v0.26.0 older release** | Official Larp v1.3.0 for Windows NVIDIA, with automatic VRAM budget adjustment | [Windows x64 ZIP](https://github.com/Carrylin104/larp-launcher/releases/download/v0.26.0/Larp-0.26.0-for-1.3.0-win-x64.zip) · [Source](https://github.com/Carrylin104/larp-launcher/releases/download/v0.26.0/Larp-0.26.0-for-1.3.0-source.zip) · [Release notes and checksums](https://github.com/Carrylin104/larp-launcher/releases/tag/v0.26.0) |
 | **v0.25.0 stable** | An existing compatible Windows Larp setup, with a quick-install wizard | [Windows x64 ZIP](https://github.com/Carrylin104/larp-launcher/releases/download/v0.25.0/larp-launcher-zh-v0.25.0-win-x64.zip) · [Source](https://github.com/Carrylin104/larp-launcher/releases/download/v0.25.0/v0.25.0-source.zip) · [Release notes and checksums](https://github.com/Carrylin104/larp-launcher/releases/tag/v0.25.0) |
 
 > The portable ZIP contains the launcher and its adapter scripts. Provide your own local game files. If you need the runtime, the launcher can download the official full package.
 
-## What's new in v0.28.0
+## What's new in v0.28.5
+
+- **DLSS 5 Neural Rendering.** Import your own compatible plug-in ZIP under **Graphics**, then choose whether to load it at launch. A one-time clean launch skips it.
+- **GHST trainer controls.** Use **Mods** to enable a compatible local GHST trainer, edit its settings, or manage your vehicle list.
+- **Runtime updates and rollback.** Version management recognizes official Windows NVIDIA FULL packages and checks their size and SHA-256 against the release. It updates the runtime and its launch scripts together and offers offline rollback to the previous version.
+
+The public ZIP includes the launcher and adapter scripts. Supply the trainer and DLSS 5 files locally if you want to use them.
+
+## Startup and troubleshooting introduced in v0.28.0
 
 - **Guided setup on Home.** The main button lets you choose a game folder, download and install official Larp, or start the game. The launcher runs its preflight checks after installation. You can also import a local ZIP.
 - **Startup stage and elapsed time.** Activity shows when the game is starting, loading, or compiling pipelines. A pending count appears when the runtime reports current queue data.
@@ -41,7 +50,8 @@ _Home page in the v0.25.0-rc.4 preview_
 | --- | --- |
 | Home | Check your hardware and choose a Series X or Series S quality or performance preset. |
 | Graphics / Advanced graphics | Adjust resolution, upscaling, frame generation, and textures. Select a controller prompt style. Advanced options depend on your runtime and hardware. |
-| Version management | Browse official LarpCity releases, prereleases, and source tags. Download, verify, and switch supported stable Windows NVIDIA builds. |
+| Version management | Browse official LarpCity releases, prereleases, and source tags. Verify, install, and roll back supported Windows NVIDIA FULL packages. |
+| Mods | Import local DLL or ASI plug-ins and manage a compatible GHST trainer. |
 | Save management | Import a ZIP or folder, back up the current save, switch to an imported save, or restore the original save. |
 | Logs and folders | Read startup and crash logs. Compatible runtime logs also show native FPS, frame intervals, and P99 frame times. |
 | Appearance | Switch between English and Simplified Chinese, change themes, set a background, and adjust panel opacity. |
@@ -49,11 +59,16 @@ _Home page in the v0.25.0-rc.4 preview_
 ## Installation and first launch
 
 1. Prepare a local game directory and use Windows x64 with .NET Framework 4.8.
-2. Extract the v0.28.0 **Windows x64 ZIP** in full and run `Larp-Launcher-0.28.0.exe`. For an existing Larp installation, use the quick-install wizard or place the EXE and the three `Larp.Home.*.ps1` scripts in the Larp root beside `bin`.
-3. On Home, choose `game_scarlett_master.exe` in your local game directory. If the runtime is missing, choose **Download and install Larp** to get the official Windows NVIDIA 1.3.0 full package. The launcher runs preflight checks after installation.
+2. Extract the v0.28.5 **Windows x64 ZIP** in full and run `Larp-Launcher-0.28.5.exe`. For an existing Larp installation, use the quick-install wizard or place the EXE and the three `Larp.Home.*.ps1` scripts in the Larp root beside `bin`.
+3. On Home, choose `game_scarlett_master.exe` in your local game directory. If the runtime is missing, choose **Download and install Larp** to get the official Windows NVIDIA full package. The launcher runs preflight checks after installation.
 4. When setup is ready, choose **Launch game**. Open **Activity** to see the startup stage, elapsed time, and the pipeline queue when available.
 
 ## Common tasks
+
+### Import local plug-ins
+
+1. **GHST.** If you have the supported GHST Chinese v0.6.0 package, place `ghst-trainer.dll`, `ghst-trainer-zh.ini`, and the optional `ghst-trainer-zh-vehicles.example.txt` in `LarpCityExtras` beside the EXE. Choose **Enable trainer** under **Mods**. For other versions, use **Import plugins**, then enable the DLL in the mod list. [GHST releases](https://github.com/ghstace/ghst-trainer/releases)
+2. **DLSS 5.** Go to **Graphics → DLSS 5 Neural Rendering → Import plug-in ZIP**. The ZIP must contain ReShade `dxgi.dll`, `dlss5-nr.addon64` (or `renodx-dlss5*.addon64`), and the NVIDIA NR model `nvngx_dlssnr.dll` together in one folder. After importing, select **Enable DLSS 5 when launching the game** and choose DLSS upscaling in-game. [Lecram’s add-on page](https://lecramdev.gumroad.com/l/dlss5-nr)
 
 ### Switch the launcher language
 
@@ -97,6 +112,6 @@ Open **Logs and folders** for the latest startup and crash logs. Native FPS and 
 
 ## Verification, source, and support
 
-- Open PowerShell in the download folder and run `Get-FileHash ./larp-launcher-zh-v0.28.0-win-x64.zip -Algorithm SHA256`, then compare with `SHA256SUMS.txt` from the release.
-- See the [v0.28.0 source and build guide](https://github.com/Carrylin104/larp-launcher/tree/v0.28.0), [changelog](https://github.com/Carrylin104/larp-launcher/blob/v0.28.0/launcher-zh/CHANGELOG.md), and [license](LICENSE).
+- Open PowerShell in the download folder and run `Get-FileHash ./larp-launcher-zh-v0.28.5-win-x64.zip -Algorithm SHA256`, then compare with `SHA256SUMS.txt` from the release.
+- See the [v0.28.5 source and build guide](https://github.com/Carrylin104/larp-launcher/blob/v0.28.5/BUILD-AND-TEST.txt), [changelog](https://github.com/Carrylin104/larp-launcher/blob/v0.28.5/launcher-zh/CHANGELOG.md), and [license](LICENSE).
 - Open an [issue](https://github.com/Carrylin104/larp-launcher/issues) with your launcher version, Larp version, Windows version, GPU, reproduction steps, and relevant log excerpts. Remove personal paths, usernames, and private details. Keep game files and saves local.

@@ -56,10 +56,12 @@ namespace LarpLauncher
         internal readonly string Original;
         internal string SourcePath;
         private readonly bool ignoreCase;
+        private readonly IDictionary<string, string> renamedKeys;
 
-        public IniDocument(string text, bool ignoreCase = false)
+        public IniDocument(string text, bool ignoreCase = false, IDictionary<string, string> renamedKeys = null)
         {
             this.ignoreCase = ignoreCase;
+            this.renamedKeys = renamedKeys;
             Original = text;
             newline = text.IndexOf("\r\n", StringComparison.Ordinal) >= 0 ? "\r\n" : "\n";
             endsWithNewline = text.EndsWith("\n", StringComparison.Ordinal) || text.Length == 0;
@@ -67,21 +69,33 @@ namespace LarpLauncher
             if (endsWithNewline && lines.Count != 0) lines.RemoveAt(lines.Count - 1);
         }
 
-        private int Find(string key)
+        private int Find(string key, bool skipEmpty = false)
         {
+            string renamedKey = null;
+            if (renamedKeys != null) renamedKeys.TryGetValue(key, out renamedKey);
+            var comparison = ignoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
             for (int i = lines.Count - 1; i >= 0; i--)
             {
                 var match = Assignment.Match(lines[i]);
-                if (match.Success && String.Equals(match.Groups["key"].Value, key, ignoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
-                    return i;
+                if (!match.Success) continue;
+                string name = match.Groups["key"].Value;
+                if (String.Equals(name, key, comparison) || String.Equals(name, renamedKey, comparison))
+                {
+                    if (!skipEmpty || !String.IsNullOrWhiteSpace(match.Groups["value"].Value)) return i;
+                }
             }
             return -1;
         }
 
         public string Get(string key)
         {
-            int index = Find(key);
-            return index < 0 ? "default" : Assignment.Match(lines[index]).Groups["value"].Value.Trim();
+            return GetEntry(key) ?? "default";
+        }
+
+        internal string GetEntry(string key, bool skipEmpty = false)
+        {
+            int index = Find(key, skipEmpty);
+            return index < 0 ? null : Assignment.Match(lines[index]).Groups["value"].Value.Trim();
         }
 
         public void Set(string section, string key, string value)
@@ -110,6 +124,39 @@ namespace LarpLauncher
             lines.Insert(end, line);
         }
 
+        internal void Remove(string key)
+        {
+            int index;
+            while ((index = Find(key)) >= 0) lines.RemoveAt(index);
+        }
+
+        internal string SectionValue(string section, string key, string value = null)
+        {
+            int start = lines.FindIndex(line => line.Trim().Equals("[" + section + "]", StringComparison.OrdinalIgnoreCase));
+            if (start < 0)
+            {
+                if (value != null)
+                {
+                    if (lines.Count != 0) lines.Add("");
+                    lines.Add("[" + section + "]");
+                    lines.Add(key + " = " + value);
+                }
+                return null;
+            }
+            int end = start + 1;
+            while (end < lines.Count && !lines[end].TrimStart().StartsWith("[", StringComparison.Ordinal)) end++;
+            for (int i = end - 1; i > start; i--)
+            {
+                var match = Assignment.Match(lines[i]);
+                if (!match.Success || !String.Equals(match.Groups["key"].Value, key, StringComparison.OrdinalIgnoreCase)) continue;
+                var part = match.Groups["value"];
+                if (value != null) lines[i] = lines[i].Substring(0, part.Index) + value + lines[i].Substring(part.Index + part.Length);
+                return part.Value.Trim();
+            }
+            if (value != null) lines.Insert(end, key + " = " + value);
+            return null;
+        }
+
         public string Text()
         {
             return String.Join(newline, lines) + (endsWithNewline && lines.Count != 0 ? newline : "");
@@ -127,7 +174,18 @@ namespace LarpLauncher
         private static readonly Regex ExceptionCode = new Regex(@"unhandled exception (?<code>0x[0-9a-f]+)", RegexOptions.IgnoreCase);
         public readonly string Root;
         public readonly SaveLibrary Saves;
-        public string SaveProfileId { get { return new IniDocument(ReadText(OptionsPath), true).Get("save_profile").ToLowerInvariant(); } }
+        // The modern stock launch scripts ignore save_profile from enhanced setups.
+        private bool ModernStockOptions
+        {
+            get
+            {
+                var script = RuntimeUpdate.Fingerprint(ScriptPath);
+                if (StableWindows.ModernStock(StableWindows.Kind(script))) return true;
+                var identity = OfficialRuntimeIdentity.Read(OfficialIdentityPath);
+                return identity != null && StableWindows.Eq(script, identity.ScriptHash);
+            }
+        }
+        public string SaveProfileId { get { if(ModernStockOptions)return SaveLibrary.DefaultId; return new IniDocument(ReadText(OptionsPath), true).Get("save_profile").ToLowerInvariant(); } }
         public string TitleDataPath
         {
             get
@@ -177,12 +235,38 @@ namespace LarpLauncher
             return folder;
         }
 
+        // Keep accepting the legacy spellings from the catalog after F10 rewrites these keys in v1.2.4.
+        private static readonly Dictionary<string, string> RenamedGraphicsKeys = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            { "lod_scale", "object_detail_distance" },
+            { "tex_lod_scale_global", "texture_distance_all" },
+            { "tex_lod_scale_mat_high", "texture_distance_high_mat" },
+            { "tex_lod_scale_mat_med", "texture_distance_medium_mat" },
+            { "tex_lod_scale_mat_low", "texture_distance_low_mat" },
+            { "tex_lod_scale_buildings", "texture_distance_buildings" },
+            { "tex_lod_scale_objects", "texture_distance_objects" },
+            { "tex_lod_scale_hd", "texture_distance_hd_models" },
+            { "tex_lod_scale_orphan_hd", "texture_distance_lone_hd" },
+            { "tex_lod_scale_lod", "texture_distance_distant" },
+            { "tex_lod_scale_slod1", "texture_distance_far_1" },
+            { "tex_lod_scale_slod2", "texture_distance_far_2" },
+            { "tex_lod_scale_slod3", "texture_distance_far_3" },
+            { "tex_lod_scale_slod4", "texture_distance_far_4" },
+            { "max_tex_upgrades_per_frame", "texture_upgrades_a_frame" },
+            { "decoration_resolution_shift", "decoration_texture_shift" },
+            { "manual_mip_bias", "texture_level_bias" },
+            { "ped_max_texture_quality", "people_texture_limit" },
+            { "ped_prop_max_texture_quality", "people_props_texture_limit" },
+            { "vehicle_max_texture_quality", "vehicle_texture_limit" },
+            { "weapon_max_texture_quality", "weapon_texture_limit" }
+        };
+
         public IniDocument ReadGraphics()
         {
             string path = SettingsPath;
-            return new IniDocument(ReadText(path)) { SourcePath = path };
+            return new IniDocument(ReadText(path), renamedKeys: RenamedGraphicsKeys) { SourcePath = path };
         }
-        public string FrameOverride() { return new IniDocument(ReadText(OptionsPath), true).Get("frame_rate"); }
+        public string FrameOverride() { return new IniDocument(ReadText(OptionsPath), true).GetEntry("frame_rate") ?? (ModernStockOptions?"60":"default"); }
 
         public void ClearFrameOverride()
         {
@@ -237,11 +321,14 @@ namespace LarpLauncher
 
         public void SelectSaveProfile(string id)
         {
-            RequireEnhancedScript();
-            if (!SaveLibrary.IsId(id) || !Saves.Ready(id)) throw new IOException(UiText.T("这份存档档案已不存在。"));
-            var document = new IniDocument(ReadText(OptionsPath), true);
-            document.Set(null, "save_profile", id);
-            WriteText(OptionsPath, document.Original, document.Text());
+            WithSaveSelectionLock(delegate
+            {
+                RequireEnhancedScript();
+                if (!SaveLibrary.IsId(id) || !Saves.Ready(id)) throw new IOException(UiText.T("这份存档档案已不存在。"));
+                var document = new IniDocument(ReadText(OptionsPath), true);
+                document.Set(null, "save_profile", id);
+                WriteText(OptionsPath, document.Original, document.Text());
+            });
         }
 
         public void SaveGraphics(IEnumerable<GraphicsOption> catalog, IniDocument baseline, IDictionary<string, string> changes)
@@ -251,7 +338,7 @@ namespace LarpLauncher
             string path = ActiveGraphicsPath(out profile);
             if (!String.Equals(path, baseline.SourcePath, StringComparison.OrdinalIgnoreCase))
                 throw new IOException(UiText.T("当前存档档案与编辑时不同。请重新读取后再保存，不会写入其他档案。"));
-            var current = new IniDocument(ReadText(path));
+            var current = new IniDocument(ReadText(path), renamedKeys: RenamedGraphicsKeys);
             foreach (var option in catalog)
             {
                 string value;
@@ -294,24 +381,37 @@ namespace LarpLauncher
             return false;
         }
 
-        public ProcessStartInfo LaunchInfo(bool chinese, bool seriesS, bool intro, bool builtInLanguage = false, bool namedHome = false)
+        public ProcessStartInfo LaunchInfo(bool chinese, bool seriesS, bool intro, bool builtInLanguage = false, bool namedHome = false,
+            bool noMods = false, int? cardBudget = null)
         {
             string powershell = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
             ScriptKind kind=DetectScript();
-            if(kind!=ScriptKind.Enhanced && kind!=ScriptKind.Stock124)throw new IOException(UiText.T("未识别启动脚本，未生成启动命令。"));
-            if(kind==ScriptKind.Stock124 && chinese)throw new IOException(UiText.T("官方标准脚本不支持指定中文参数。"));
-            string language = kind==ScriptKind.Stock124?"":builtInLanguage ? (chinese ? " -RuntimeLanguage zh-CN" : " -RuntimeLanguage en") :
+            if(kind!=ScriptKind.Enhanced && !StableWindows.Stock(kind))throw new IOException(UiText.T("未识别启动脚本，未生成启动命令。"));
+            if (cardBudget.HasValue && (kind != ScriptKind.Stock130 || cardBudget.Value < 3072 || cardBudget.Value > 1048576))
+                throw new IOException(EditorField.L("当前运行库或显存预算不适用。", "The runtime or VRAM budget does not support protection."));
+            if(StableWindows.Stock(kind) && chinese)throw new IOException(UiText.T("官方标准脚本不支持指定中文参数。"));
+            string language = StableWindows.Stock(kind)?"":builtInLanguage ? (chinese ? " -RuntimeLanguage zh-CN" : " -RuntimeLanguage en") :
                 (chinese ? " -Chinese" : "");
-            var start = new ProcessStartInfo(powershell,
-                "-NoProfile -ExecutionPolicy Bypass -File \"" + (namedHome?HomeAdapter(kind,chinese&&!builtInLanguage):ScriptPath) + "\"" +
-                language + (seriesS ? " -SeriesS" : "") + (intro ? " -Intro" : ""))
+            bool useAdapter = namedHome && !StableWindows.UsesOfficialScript(kind);
+            bool forceSeriesX = namedHome && kind == ScriptKind.Stock131Rc3 && !seriesS;
+            string path = useAdapter ? HomeAdapter(kind, chinese && !builtInLanguage) : ScriptPath;
+            string arguments = language + (seriesS ? " -SeriesS" : "") + (intro ? " -Intro" : "");
+            var start = new ProcessStartInfo(powershell, "-NoProfile -ExecutionPolicy Bypass " + TunedStartArguments(path, kind, useAdapter, arguments, noMods, cardBudget, forceSeriesX))
             {
                 UseShellExecute = false,
                 CreateNoWindow = true,
                 WorkingDirectory = Root
             };
             if (String.IsNullOrWhiteSpace(start.EnvironmentVariables["RUST_LOG"]))
-                start.EnvironmentVariables["RUST_LOG"] = "warn,larp_gpu::host=info";
+                start.EnvironmentVariables["RUST_LOG"] = "warn,larp_gpu::host=info,larp_gpu::pipeline::make=info";
+            else if (StableWindows.ModernStock(kind))
+            {
+                string filter = start.EnvironmentVariables["RUST_LOG"];
+                // Inherited levels such as "warn" suppress the measurements used by the monitor.
+                if (!filter.Split(',').Any(part => Regex.IsMatch(part.Trim(), @"^larp_gpu::host=(info|debug|trace)$", RegexOptions.IgnoreCase)))
+                    start.EnvironmentVariables["RUST_LOG"] = filter + ",larp_gpu::host=info";
+            }
+            if (cardBudget.HasValue) start.EnvironmentVariables["RUST_LOG"] += ",larp_gpu::cardmem=info";
             return start;
         }
 
@@ -357,7 +457,7 @@ namespace LarpLauncher
             return exception.Success ? UiText.T("游戏报告未处理的异常（") + exception.Groups["code"].Value + "）" : UiText.T("Larp 记录了异常退出");
         }
 
-        private static void AppendTail(StringBuilder to, string path, bool error)
+        internal static void AppendTail(StringBuilder to, string path, bool error)
         {
             try
             {
@@ -379,6 +479,7 @@ namespace LarpLauncher
             }
             catch (FileNotFoundException) { }
             catch (DirectoryNotFoundException) { }
+            catch (UnauthorizedAccessException) { if (!error || File.Exists(path)) throw; }
         }
 
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
@@ -387,12 +488,20 @@ namespace LarpLauncher
         internal static void WriteText(string path, string expected, string content, Encoding encoding = null)
         {
             if (String.Equals(expected, content, StringComparison.Ordinal)) return;
+            WriteObservedText(path, content, encoding ?? Utf8, delegate
+            {
+                return String.Equals(ReadText(path), expected, StringComparison.Ordinal);
+            });
+        }
+
+        private static void WriteObservedText(string path, string content, Encoding encoding, Func<bool> matches)
+        {
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
             {
-                File.WriteAllText(temporary, content, encoding ?? Utf8);
-                if (!String.Equals(ReadText(path), expected, StringComparison.Ordinal))
+                File.WriteAllText(temporary, content, encoding);
+                if (!matches())
                     throw new IOException(UiText.T("配置文件刚被其他程序修改。请重新读取后再保存。"));
                 const uint replaceExisting = 1, writeThrough = 8;
                 if (!MoveFileEx(temporary, path, replaceExisting | writeThrough))

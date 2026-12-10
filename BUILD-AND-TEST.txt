@@ -1,0 +1,18 @@
+Larp Launcher v0.28.5 public build
+
+Run the default build for the same local-import edition as the public release. Trainer and DLSS 5 files are supplied separately on each PC.
+
+Windows x64 + .NET Framework v4 compiler and Windows PowerShell. In a fresh source folder:
+mkdir out
+.\launcher-zh\build.ps1 -OutputPath "$pwd\out\Larp-Launcher-0.28.5.exe"
+.\launcher-zh\build.ps1 -RegressionTests -OutputPath "$pwd\out\Astra130Tests.exe"
+.\out\Astra130Tests.exe "<original v1.3.0 Windows FULL zip>" "<original v1.2.4 Windows UPDATE zip>" "$pwd\out" "<original v1.3.1-rc.3 Windows FULL zip>"
+.\launcher-zh\tests\Capture-Launch.ps1 -CompiledLauncher "$pwd\out\Larp-Launcher-0.28.5.exe" -VerifiedOfficialZip "<original v1.3.0 Windows FULL zip>"
+.\launcher-zh\tests\Capture-Launch.ps1 -CompiledLauncher "$pwd\out\Larp-Launcher-0.28.5.exe" -VerifiedOfficialZip "<original v1.3.1-rc.3 Windows FULL zip>"
+.\launcher-zh\tests\Check-Dlss5.ps1 -CompiledLauncher "$pwd\out\Larp-Launcher-0.28.5.exe" -PluginZip "<local RenoDX DLSS 5 zip>" -OutputDirectory "$pwd\out"
+
+For a private build with plug-ins you already have, set -TrainerAssets to the original GHST directory and -Dlss5Assets to the imported bin\.larp-dlss5 directory. The build verifies each input SHA-256.
+.\launcher-zh\build.ps1 -OutputPath "$pwd\out\Larp-Launcher-0.28.5.exe" -TrainerAssets "<GHST package directory>" -Dlss5Assets "<imported DLSS 5 directory>"
+.\launcher-zh\tests\Check-Dlss5.ps1 -CompiledLauncher "$pwd\out\Larp-Launcher-0.28.5.exe" -OutputDirectory "$pwd\out"
+
+Tests create isolated fixtures inside the specified output folder. Keep the old project and its install untouched.

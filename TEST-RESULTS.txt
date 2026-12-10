@@ -1,0 +1,6 @@
+Larp Launcher v0.28.5 public local-import build
+
+178 launcher regression checks passed. The public EXE reports v0.28.5 and has no embedded plug-ins.
+GHST was verified with locally supplied files: enable, disable, re-enable, and preserve user configuration.
+DLSS 5 was verified with a local ZIP: import, enable, clean launch, restore on normal launch, and disable.
+These checks exercised isolated launcher and startup configuration. The game was not run.

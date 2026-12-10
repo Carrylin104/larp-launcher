@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace LarpLauncher
 {
@@ -16,19 +17,34 @@ namespace LarpLauncher
         public static readonly string[] AssetFiles = { "SDL3.dll", "msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll" };
         private static readonly string[] Managed = AssetDirectories.Concat(AssetFiles).Concat(new[]
         {
-            "larp.exe", "larp.previous.bak", ".larp-releases.ini", BackupDirectory
+            "launch.ps1", "larp.exe", "larp.previous.bak", ".larp-releases.ini", OfficialRuntimeIdentity.FileName, BackupDirectory
         }).ToArray();
         private readonly string bin, work, incoming, displaced;
+        private readonly string[] managed;
+        private readonly bool runtimeBundle;
 
-        public RuntimeBundle(string bin)
+        public RuntimeBundle(string bin) : this(bin, WorkDirectory, Managed)
+        {
+        }
+
+        internal RuntimeBundle(string bin, string workDirectory, string[] managed)
         {
             this.bin = bin;
-            work = Path.Combine(bin, WorkDirectory);
+            this.managed = managed;
+            runtimeBundle = ReferenceEquals(managed, Managed);
+            work = Path.Combine(bin, workDirectory);
             incoming = Path.Combine(work, "incoming");
             displaced = Path.Combine(work, "displaced");
         }
 
         public bool Pending { get { return Exists(work); } }
+
+        internal static bool IsRuntimeDll(string name)
+        {
+            // A future package can introduce a DLL directly in bin. Never accept paths in the swap plan.
+            return Regex.IsMatch(name, @"\A[a-z0-9_][a-z0-9_.-]{0,63}\.dll\z",
+                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant) && RuntimeUpdate.ArchivePath(name) != null;
+        }
         public string Active(string name) { return Path.Combine(bin, name); }
         public string Staged(string name) { return Path.Combine(incoming, name); }
 
@@ -71,7 +87,8 @@ namespace LarpLauncher
                 foreach (string line in File.ReadAllLines(planPath, Encoding.UTF8))
                 {
                     if (line.Length < 3 || (line[0] != '0' && line[0] != '1') || line[1] != ' ' ||
-                        !Managed.Contains(line.Substring(2), StringComparer.Ordinal) || !seen.Add(line.Substring(2)))
+                        (!managed.Contains(line.Substring(2), StringComparer.Ordinal) &&
+                        !(runtimeBundle && IsRuntimeDll(line.Substring(2)))) || !seen.Add(line.Substring(2)))
                         throw new IOException(UiText.T("上一次更新的恢复记录无效。"));
                     plan.Add(new SwapEntry(line.Substring(2), line[0] == '1'));
                 }
@@ -149,7 +166,7 @@ namespace LarpLauncher
             else File.Move(source, destination);
         }
 
-        private static void CheckTree(string path)
+        internal static void CheckTree(string path)
         {
             if (!Exists(path)) return;
             EnsureUnlinked(path);
@@ -158,7 +175,7 @@ namespace LarpLauncher
                     CheckTree(child);
         }
 
-        private static void EnsureUnlinked(string path)
+        internal static void EnsureUnlinked(string path)
         {
             if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
                 throw new IOException(UiText.T("更新目录含链接，无法安全替换 ") + Path.GetFileName(path) + "。");

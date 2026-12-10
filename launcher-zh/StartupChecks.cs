@@ -22,7 +22,7 @@ namespace LarpLauncher
             var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             var lineFor = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             for (int i = 0; i < LaunchKeys.Length; i++) values[LaunchKeys[i]] = LaunchDefaults[i];
-            bool stock=script==ScriptKind.Stock124;
+            bool stock=StableWindows.Stock(script);
             if(stock)values["frame_rate"]="60";
             using (var lines = new StringReader(ReadText(OptionsPath)))
             {
@@ -39,6 +39,7 @@ namespace LarpLauncher
                     string key = equals < 0 ? "" : line.Substring(0, equals).Trim().ToLowerInvariant();
                     if (equals < 0 || !values.ContainsKey(key) || (stock && !String.Equals(key,"frame_rate",StringComparison.OrdinalIgnoreCase) && !String.Equals(key,"stream_budget",StringComparison.OrdinalIgnoreCase)))
                     {
+                        if (StableWindows.ModernStock(script)) continue; // upstream warns and skips unknown/malformed lines
                         issues.Add(UiText.T("options.ini 第 ") + lineNo + UiText.T(" 行：") + (equals < 0 ?
                             UiText.T("应写成 选项名 = 值；注释请以 ; 开头。") :
                             UiText.T("不支持“") + Ellipsis(key, 36) + UiText.T("”；支持 ") + String.Join("、", stock?new[]{"frame_rate","stream_budget"}:LaunchKeys) + "。"));
@@ -54,9 +55,10 @@ namespace LarpLauncher
                     issues.Add(UiText.T("options.ini 第 ") + lineFor[key] + UiText.T(" 行：") + key + UiText.T(" 应为 ") + expected +
                         UiText.T("，当前为“") + Ellipsis(values[key], 24) + "”。");
             };
-            validate("frame_rate", (stock?new[]{"30","40","60"}:new[]{"default","30","40","60"}).Contains(values["frame_rate"]), stock?UiText.T("30、40 或 60（官方标准脚本不接受 default）"):UiText.T("default、30、40 或 60"));
-            validate("stream_budget", Regex.IsMatch(values["stream_budget"], @"\A(default|[1-9][0-9]{0,6})\z"), UiText.T("default 或 1–9999999 的整数（MB）"));
-            int mb; if(stable124 && Int32.TryParse(values["stream_budget"],out mb) && mb>1048576)issues.Add(UiText.T("stream_budget 超出 v1.2.4 的 1–1048576 MB 范围。请核对 options.ini，当前未改写。"));
+            validate("frame_rate", LaunchFrameRates(script).Contains(values["frame_rate"]), stock?UiText.T("30、40 或 60（官方标准脚本不接受 default）"):UiText.T("default、30、40 或 60"));
+            validate("stream_budget", ValidLaunchBudget(values["stream_budget"], false), UiText.T("default 或 1–9999999 的整数（MB）"));
+            if(stable124 && ValidLaunchBudget(values["stream_budget"], false) && !ValidLaunchBudget(values["stream_budget"], true))
+                issues.Add(EditorField.L("stream_budget 超出已识别运行库的 1–1048576 MB 范围，未修改配置。","stream_budget is outside this runtime’s 1–1048576 MB range. No changes made."));
             validate("prompt_style", PromptStyles.Contains(values["prompt_style"]), UiText.T("auto、xbox、playstation 或 keys"));
             bool validId = SaveLibrary.IsId(values["save_profile"]);
             validate("save_profile", validId, UiText.T("default 或 32 位十六进制档案编号"));
@@ -71,18 +73,24 @@ namespace LarpLauncher
         public string CheckBeforeLaunch(string selectedFolder, bool needsSeparateChineseRuntime)
         {
             var issues = new List<string>();
+            var remedy = LaunchRemedy.None;
             if (!ValidGame(selectedFolder)) issues.Add(UiText.T("游戏目录无效。用“选择游戏目录”定位到含 ") + Title + UiText.T(" 的文件夹。"));
             if (!File.Exists(ScriptPath)) issues.Add(UiText.T("缺少 bin\\launch.ps1。请核对启动器所在目录与安装包。"));
             if (!File.Exists(RuntimePath(needsSeparateChineseRuntime)))
                 issues.Add(UiText.T("缺少 bin\\") + RuntimeName(needsSeparateChineseRuntime) + UiText.T("。请核对“运行库”选择或安装目录。"));
             var script=DetectScript();
             if(script==ScriptKind.Unverified)issues.Add(UiText.T("启动脚本指纹未核验，不传入参数。请核对文件来源，恢复已验证的脚本后重新读取。"));
-            if(script==ScriptKind.Stock124 && needsSeparateChineseRuntime)issues.Add(UiText.T("官方标准脚本不接受中文版启动参数；请用运行库默认语言或已核验的增强脚本。"));
-            var opt = ReadLaunchOptions(issues,script,StableWindows.Eq(StableWindows.Verified(RuntimeUpdate.Fingerprint(RuntimePath(false))),StableWindows.Current));
+            if(StableWindows.Stock(script) && needsSeparateChineseRuntime)issues.Add(UiText.T("官方标准脚本不接受中文版启动参数；请用运行库默认语言或已核验的增强脚本。"));
+            var opt = ReadLaunchOptions(issues,script,UsesStable124(needsSeparateChineseRuntime));
             if (issues.Count != 0)
             {
+                if (!ValidGame(selectedFolder)) remedy = LaunchRemedy.GameFolder;
+                else if (script == ScriptKind.Missing || script == ScriptKind.Unverified || !File.Exists(RuntimePath(false))) remedy = LaunchRemedy.Runtime;
+                else if (needsSeparateChineseRuntime && (StableWindows.Stock(script) || !File.Exists(RuntimePath(true)))) remedy = LaunchRemedy.Language;
+                else if (!SaveLibrary.IsId(opt["save_profile"]) || !Saves.Ready(opt["save_profile"])) remedy = LaunchRemedy.Save;
+                else remedy = LaunchRemedy.Options;
                 string rest = issues.Count > 6 ? UiText.T("\n另有 ") + (issues.Count - 6) + UiText.T(" 项；修复后可重新检查。") : "";
-                throw new IOException(String.Join("\n", issues.Take(6).Select(s => "• " + s)) + rest + UiText.T("\n启动器目录：") + Root);
+                throw new LaunchCheckError(remedy, String.Join("\n", issues.Take(6).Select(s => "• " + s)) + rest + UiText.T("\n启动器目录：") + Root);
             }
             string frame = opt["frame_rate"] == "default" ? UiText.T("由 F10 / 画面配置控制") : opt["frame_rate"] + " FPS";
             string budget = opt["stream_budget"] == "default" ? UiText.T("运行库默认") : opt["stream_budget"] + " MB";
@@ -133,7 +141,7 @@ namespace LarpLauncher
                 File.WriteAllBytes(temp, next);
                 if (!EqualRaw(RawOrNull(path), expected)) throw new IOException(UiText.T("配置文件已被其他程序修改，未覆盖。请重新读取。"));
                 if (expected == null) { File.Move(temp, path); return; }
-                File.Replace(temp, path, previous);
+                File.Replace(temp, path, previous, true);
                 if (!EqualRaw(RawOrNull(previous), expected))
                     throw new IOException(UiText.T("保存时发生并发修改。替换前的文件已保留在：") + previous);
                 File.Delete(previous);
@@ -219,14 +227,15 @@ namespace LarpLauncher
         {
             try
             {
-                string report = game.CheckBeforeLaunch(gameDirectory, WantsChinese && !builtInLanguage);
+                string report = RunSetupPreflight();
+                if (report == null) { ShowLaunchActivity(); return; }
                 Say(UiText.T("启动前检查通过。没有启动游戏。"), false);
                 MessageBox.Show(this, report + UiText.T("\n\n此次检查没有启动游戏，也不代表实机运行已验证。"), UiText.T("启动前检查 · 通过"), MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception error)
             {
-                Say(UiText.T("启动前检查未通过，请按提示修复后重试。"), true);
-                MessageBox.Show(this, error.Message, UiText.T("启动前检查 · 需要处理"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                SetLaunchIssue(error);
+                ShowLaunchActivity();
             }
         }
         private void UndoGraphicsAction()

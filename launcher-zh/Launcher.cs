@@ -17,8 +17,8 @@ using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Threading;
 
-[assembly: AssemblyFileVersion("0.28.5.0")]
-[assembly: AssemblyInformationalVersion("0.28.5+larp1.3.0")]
+[assembly: AssemblyFileVersion("0.29.0.0")]
+[assembly: AssemblyInformationalVersion("0.29.0+larp1.3.0")]
 
 namespace LarpLauncher
 {
@@ -58,7 +58,8 @@ namespace LarpLauncher
         private readonly GameFiles game;
         private readonly List<GraphicsOption> options = GraphicsOption.ReadCatalog();
         private readonly Dictionary<string, string> pending = new Dictionary<string, string>();
-        private readonly List<Button> navigation = new List<Button>();
+        private readonly Dictionary<int, Button> navigation = new Dictionary<int, Button>();
+        private UIElement sidebarLaunchTools;
         private readonly Grid content = new Grid();
         private readonly DispatcherTimer heartbeat;
         private IniDocument baseline;
@@ -79,7 +80,7 @@ namespace LarpLauncher
         private TextBlock installedRuntime, runtimeDetails, rollbackNotice, updateDetails;
         private Button importUpdate, applyUpdate, restoreUpdate, homeRestoreUpdate;
         private string rollbackFingerprint, rollbackLabel, rollbackError;
-        internal const string LauncherVersion = "v0.28.5";
+        internal const string LauncherVersion = "v0.29.0";
         private const double DefaultWindowWidth = 1400;
         private int tab;
         private TextBlock optionCount;
@@ -98,12 +99,12 @@ namespace LarpLauncher
             gameDirectory = game.GameDirectory();
             frameOverride = game.FrameOverride();
             ReadInstalledRuntime();
-            Title = UiText.T("Larp 启动器") + " " + LauncherVersion + " / Larp 1.3.0";
+            Title = UiText.T("Larp 启动器") + " " + LauncherVersion;
             MinWidth = Math.Min(760, SystemParameters.WorkArea.Width);
             MinHeight = Math.Min(520, SystemParameters.WorkArea.Height);
             Width = Math.Min(DefaultWindowWidth, SystemParameters.WorkArea.Width);
             Height = Math.Min(770, SystemParameters.WorkArea.Height);
-            FontFamily = new FontFamily("Segoe UI, Microsoft YaHei UI");
+            FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI, Microsoft YaHei UI");
             FontSize = 13;
             InitAppearance(root);
             Background = Brush("Canvas");
@@ -304,7 +305,6 @@ namespace LarpLauncher
             top.Children.Add(quickSearch);
             Add(grid, top, 0);
 
-            // Build all 8 tab buttons indexed 0..7 so navigation[tabIndex] matches legacy tab IDs.
             string[] icons = {
                 "M 2,3 L 14,3 L 14,11 L 2,11 Z M 6,14 L 10,14 M 8,11 L 8,14",
                 "M 2,4 L 14,4 M 2,8 L 14,8 M 2,12 L 14,12 M 5,2.5 L 5,5.5 M 10,6.5 L 10,9.5 M 6,10.5 L 6,13.5",
@@ -318,18 +318,17 @@ namespace LarpLauncher
             string[] labels = UiText.English
                 ? new[] { "Graphics", "Advanced", "Logs & folders", "Versions", "Saves", "Appearance", "Home", "Mods" }
                 : SectionLabels;
-            navigation.Clear();
-            for (int i = 0; i < labels.Length; i++)
+            foreach (int index in new[] { HomeTab, 0, SavesTab, VersionsTab, TrainerTab, 2, AppearanceTab })
             {
-                var item = BuildRailNavItem(i, labels[i], icons[i]);
-                AutomationProperties.SetName(item, SectionLabels[i]);
-                navigation.Add(item);
+                var item = BuildRailNavItem(index, labels[index], icons[index]);
+                AutomationProperties.SetName(item, SectionLabels[index]);
+                navigation.Add(index, item);
             }
 
             var navHost = new StackPanel();
             navPlate = navHost;
             KeyboardNavigation.SetTabNavigation(navHost, KeyboardNavigationMode.Local);
-            foreach (var group in new[] { new[] { HomeTab, 0, 1 }, new[] { VersionsTab, SavesTab, TrainerTab }, new[] { 2, AppearanceTab } })
+            foreach (var group in new[] { new[] { HomeTab, 0 }, new[] { SavesTab, VersionsTab, TrainerTab }, new[] { 2, AppearanceTab } })
             {
                 var navGroup = new StackPanel { Margin = new Thickness(0, 0, 0, 11) };
                 foreach (int id in group) navGroup.Children.Add(navigation[id]);
@@ -354,6 +353,7 @@ namespace LarpLauncher
             browse.ToolTip = UiText.T("选择游戏目录");
             AutomationProperties.SetName(browse, UiText.T("选择游戏目录"));
             Add(utilRow, browse, 0, 2);
+            sidebarLaunchTools = utilRow;
             bottom.Children.Add(utilRow);
 
             stopGame = Button(UiText.T("强制结束游戏进程"), ForceStopGame);
@@ -434,13 +434,13 @@ namespace LarpLauncher
             {
                 BorderBrush = Brush("Rule"),
                 BorderThickness = new Thickness(0, 0, 0, 1),
-                Padding = new Thickness(25, 15, 25, 15)
+                Padding = new Thickness(26, 12, 25, 12)
             };
             topBarPlate = topBar;
             topBar.Child = FusionHeader();
             Add(grid, topBar, 0);
 
-            content.Margin = new Thickness(25, 20, 22, 12);
+            content.Margin = new Thickness(26, 19, 22, 12);
             Add(grid, FusionBody(), 1);
 
             var footerWrap = new Border
@@ -493,14 +493,17 @@ namespace LarpLauncher
             bool changedPage = tab != index;
             if (tab == AppearanceTab && index != AppearanceTab) RevertAppearance();
             tab = index;
-            for (int i = 0; i < navigation.Count; i++)
+            int navigationPage = index == 1 ? 0 : index;
+            foreach (var item in navigation)
             {
-                navigation[i].Style = (Style)FindResource(i == index ? "ActiveRailNav" : "RailNav");
-                AutomationProperties.SetItemStatus(navigation[i], i == index ? UiText.T("当前页") : "");
+                bool active = item.Key == navigationPage;
+                item.Value.Style = (Style)FindResource(active ? "ActiveRailNav" : "RailNav");
+                AutomationProperties.SetItemStatus(item.Value, active ? UiText.T("当前页") : "");
             }
             MoveRailMarker(changedPage);
-            if (pageHeading != null && index >= 0 && index < SectionLabels.Length)
-                pageHeading.Text = SectionLabels[index];
+            if (pageHeading != null)
+                pageHeading.Text = SectionLabels[navigationPage];
+            launchSave.Visibility = sidebarLaunchTools.Visibility = index == HomeTab ? Visibility.Collapsed : Visibility.Visible;
             if (index != HomeTab && !sidebarLaunchHost.Children.Contains(launch))
             {
                 Detach(launch);
@@ -530,7 +533,9 @@ namespace LarpLauncher
             kpiVramBar = null;
             clearCache = null;
             segSeriesX = segSeriesS = null;
-            homeHeroSummary = null;
+            homeHeroSummary = homeSaveSummary = homeGraphicsSummary = homeRuntimeSummary = null;
+            homeSessionSummary = null;
+            homeSetupAction = null;
             automaticFrameProtection = null;
             frameProtectionText = null;
             dlss5Enabled = null;
@@ -549,28 +554,49 @@ namespace LarpLauncher
             save.Content = saveLabel;
             AutomationProperties.SetName(save, saveLabel);
             save.ToolTip = UiText.T("保存画面和启动偏好 (Ctrl+S)");
-            var footerMode = index == AppearanceTab ? Visibility.Collapsed : Visibility.Visible;
-            if (footerOuterPlate != null) footerOuterPlate.Visibility = footerMode;
-            save.Visibility = reread.Visibility = footerMode;
             UpdateControls();
             if (index == VersionsTab && !updating && !checkingReleases &&
                 (!checkedReleases || (changedPage && officialSnapshot != null && !DirectoryCurrent()))) CheckOfficialReleases();
         }
 
+        private FrameworkElement GraphicsTabs(bool advanced)
+        {
+            var tabs = new StackPanel { Orientation = Orientation.Horizontal };
+            var standard = Button(UiText.T("常用设置"), () => SelectTab(0), advanced ? "SegBtn" : "ActiveSegBtn");
+            var expert = Button(EditorField.L("高级设置", "Advanced"), () => SelectTab(1), advanced ? "ActiveSegBtn" : "SegBtn");
+            AutomationProperties.SetAutomationId(standard, "GraphicsStandard");
+            AutomationProperties.SetAutomationId(expert, "GraphicsAdvanced");
+            AutomationProperties.SetItemStatus(advanced ? expert : standard, UiText.T("当前页"));
+            tabs.Children.Add(standard);
+            tabs.Children.Add(expert);
+            return new Border
+            {
+                Child = tabs, Padding = new Thickness(3), CornerRadius = new CornerRadius(8),
+                Background = Brush("Input"), BorderBrush = Brush("Rule"), BorderThickness = new Thickness(1),
+                HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 13)
+            };
+        }
+
         private UIElement PicturePane()
         {
-            var panel = new StackPanel();
-            var notice = Text(UiText.T("常用设置"), 20, "Text", true);
-            pictureLabel=notice; RefreshPhotoChrome();
-            notice.Margin = new Thickness(0, 0, 0, 13);
-            panel.Children.Add(notice);
-
-            var tools = new WrapPanel { Margin = new Thickness(0, 0, 0, 6) };
-            AddTool(tools, UiText.T("主机预设"), delegate { SelectTab(HomeTab); });
-            AddTool(tools, UiText.T("撤销上次画面保存"), UndoGraphicsAction);
+            var grid = new Grid();
+            grid.RowDefinitions.Add(Row(false));
+            grid.RowDefinitions.Add(Row(true));
+            var top = new StackPanel();
+            var header = new WrapPanel();
+            var tabs = GraphicsTabs(false);
+            tabs.Margin = new Thickness(0, 0, 12, 9);
+            header.Children.Add(tabs);
+            var tools = new WrapPanel { VerticalAlignment = VerticalAlignment.Center };
+            AddTool(tools, UiText.T("画面预设"), () => SelectTab(HomeTab));
             AddTool(tools, EditorField.L("显示、HDR 和 F9 浮窗", "Display, HDR and F9 overlay"), () => ShowRuntimeTuning(false));
-            panel.Children.Add(tools);
-            AddGraphicsSyncSummary(panel);
+            AddTool(tools, UiText.T("撤销上次画面保存"), UndoGraphicsAction);
+            header.Children.Add(tools);
+            top.Children.Add(header);
+            AddGraphicsSyncSummary(top);
+            Add(grid, top, 0);
+
+            var panel = new StackPanel();
             if (detectedScript == ScriptKind.Enhanced && !String.Equals(frameOverride, "default", StringComparison.OrdinalIgnoreCase))
             {
                 unlock = Button(UiText.T("取消启动器帧率覆盖（") + frameOverride + "）", ClearOverride);
@@ -587,7 +613,8 @@ namespace LarpLauncher
             panel.Children.Add(Dlss5Row());
             AddGroup(panel, UiText.T("色彩与细节"),
                 new[] { "first_person", "texture_detail", "exposure", "gamma", "taa", "motion_blur", "motion_blur_scale", "motion_blur_limit" });
-            return Scroll(panel);
+            Add(grid, Scroll(panel), 1);
+            return grid;
         }
 
         private UIElement AdvancedPane()
@@ -596,6 +623,7 @@ namespace LarpLauncher
             grid.RowDefinitions.Add(Row(false));
             grid.RowDefinitions.Add(Row(true));
             var top = new StackPanel();
+            top.Children.Add(GraphicsTabs(true));
             AddGraphicsSyncSummary(top);
             var head = new DockPanel { LastChildFill = true };
             optionCount = Text("", 12, "Muted", true);
@@ -626,9 +654,6 @@ namespace LarpLauncher
             resetAdvanced = Button(UiText.T("全部恢复默认"), ResetGraphics);
             groupActions.Children.Add(resetAdvanced);
             top.Children.Add(groupActions);
-            var help = Text(UiText.T("可搜中文名、英文键或可选值，例如「帧率」或 DLSS。"), 12, "Muted");
-            help.TextWrapping = TextWrapping.Wrap;
-            top.Children.Add(help);
             Add(grid, Card(top, new Thickness(13,10,13,10), new Thickness(0,0,0,9)), 0);
             advancedOptions = new StackPanel();
             Add(grid, Scroll(advancedOptions), 1);
@@ -909,12 +934,15 @@ namespace LarpLauncher
             tools.Children.Add(diagBtn);
             AddLogSupport(tools);
             AddTool(tools, UiText.T("检测闪退"), DetectCrash);
-            AddTool(tools, UiText.T("崩溃记录"), delegate { Open(game.CrashPath, false); });
-            AddTool(tools, UiText.T("完整日志"), delegate { Open(game.LogPath, false); });
-            AddTool(tools, UiText.T("检查 NVIDIA 配置"), ReadDriver);
-            AddTool(tools, UiText.T("存档目录"), delegate { Open(game.SavePath, true); });
-            AddTool(tools, UiText.T("缓存目录"), delegate { Open(game.CachePath, true); });
-            AddTool(tools, UiText.T("游戏目录"), delegate { Open(gameDirectory, true); });
+            var locations = new WrapPanel();
+            AddTool(locations, UiText.T("崩溃记录"), delegate { Open(game.CrashPath, false); });
+            AddTool(locations, UiText.T("完整日志"), delegate { Open(game.LogPath, false); });
+            AddTool(locations, UiText.T("检查 NVIDIA 配置"), ReadDriver);
+            AddTool(locations, UiText.T("存档目录"), delegate { Open(game.SavePath, true); });
+            AddTool(locations, UiText.T("缓存目录"), delegate { Open(game.CachePath, true); });
+            AddTool(locations, UiText.T("游戏目录"), delegate { Open(gameDirectory, true); });
+            var files = Disclosure(EditorField.L("日志文件与目录", "Log files and folders"), locations);
+            files.Margin = new Thickness(0, 0, 0, 8);
             logWarnings = new CheckBox { Content = UiText.T("仅看警告和错误"), IsChecked = onlyWarnings, Margin = new Thickness(4, 4, 8, 5), VerticalAlignment = VerticalAlignment.Center };
             logWarnings.Checked += delegate
             {
@@ -942,6 +970,7 @@ namespace LarpLauncher
             crashHint.Visibility = Visibility.Collapsed;
             crashHint.Margin = new Thickness(0, 4, 0, 2);
             summary.Children.Add(crashHint);
+            summary.Children.Add(files);
             Add(grid, summary, 1);
 
             log = new TextBox
@@ -974,7 +1003,7 @@ namespace LarpLauncher
         {
             var panel = new StackPanel();
             var current = new StackPanel();
-            current.Children.Add(Text(UiText.T("已安装的运行库"), 13, "Muted", true));
+            current.Children.Add(Text(EditorField.L("已安装的 Larp 运行库", "Installed Larp runtime"), 14, "Text", true));
             installedRuntime = Text("", 24, "Text", true);
             installedRuntime.Margin = new Thickness(0, 4, 0, 0);
             installedRuntime.TextWrapping = TextWrapping.Wrap;
@@ -1008,7 +1037,7 @@ namespace LarpLauncher
             panel.Children.Add(LauncherReleasePane());
 
             var source = new StackPanel();
-            source.Children.Add(Text(UiText.T("导入更新包"), 18, "Text", true));
+            source.Children.Add(Text(EditorField.L("导入本地运行库更新", "Import a local runtime update"), 17, "Text", true));
             var hint = Text(UiText.T("拖入 Larp 更新 ZIP，或直接选择 larp.exe。ZIP 内的配套文件会随版本同步。"), 13, "Muted");
             hint.Margin = new Thickness(0, 8, 0, 12);
             hint.TextWrapping = TextWrapping.Wrap;
@@ -1060,8 +1089,8 @@ namespace LarpLauncher
                 EditorField.L("未核验的 Larp 版本", "Unverified Larp build"));
             runtimeDetails.Text = (verifiedRuntimeTag != null ? EditorField.L("Windows NVIDIA 官方运行库", "Official Windows NVIDIA runtime") :
                 installedFingerprint == null ? "" : EditorField.L("版本指纹未核验", "Runtime fingerprint unverified")) +
-                (installedFingerprint == null ? "" : "   ·   SHA-256 " + installedFingerprint.Substring(0, 12) + "\n") +
-                StableWindows.Describe(detectedScript);
+                (installedFingerprint == null ? "" : "\n") + StableWindows.Describe(detectedScript);
+            runtimeDetails.ToolTip = installedFingerprint == null ? null : "SHA-256 " + installedFingerprint;
             rollbackNotice.Text = rollbackError ?? (rollbackFingerprint == null
                 ? EditorField.L("成功更新后会自动保留更新前的运行库。", "Successful updates keep the previous runtime for rollback.")
                 : EditorField.L("备份已就绪，可离线切换。", "Backup ready for offline rollback."));
@@ -1566,6 +1595,7 @@ namespace LarpLauncher
                     changePreview.Content = busy ? UiText.T("关闭游戏后可保存 ") + count + UiText.T(" 项修改") : count + UiText.T(" 项未保存");
                 }
             }
+            RefreshSettingsFooter();
             UpdateVersionControls();
             RefreshSaveControls();
             RefreshHomeState();
@@ -1574,11 +1604,20 @@ namespace LarpLauncher
             RefreshTrainerControls();
             UpdateSupportControls();
             UpdatePersonalPresetControls();
-            UpdateChromeMetadata();
             RefreshSetupGuide();
             RefreshFusionStatus();
             RefreshLauncherReleaseUi();
             if (tab == 1 && resetAdvanced != null) resetAdvanced.IsEnabled = GraphicsActionsReady;
+        }
+
+        private void RefreshSettingsFooter()
+        {
+            bool hasChanges = pending.Count > 0 || HomeSessionDirty();
+            bool settingsActions = tab != AppearanceTab && (tab == 0 || tab == 1 || hasChanges);
+            save.Visibility = reread.Visibility = settingsActions ? Visibility.Visible : Visibility.Collapsed;
+            footerOuterPlate.Visibility = tab != AppearanceTab &&
+                (settingsActions || feedback.Visibility == Visibility.Visible)
+                ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private void Say(string text, bool error)
@@ -1586,6 +1625,7 @@ namespace LarpLauncher
             feedback.Text = text;
             feedback.Foreground = Brush(error ? "Error" : "Muted");
             feedback.Visibility = String.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
+            RefreshSettingsFooter();
         }
 
         private void Try(Action action)

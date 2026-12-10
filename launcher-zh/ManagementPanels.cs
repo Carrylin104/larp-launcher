@@ -268,6 +268,11 @@ namespace LarpLauncher
             string profileName = current == null ? UiText.T("档案不可用") : current.Name;
             launchSave.Text = UiText.T("存档  ") + profileName;
             launchSave.ToolTip = profileName;
+            if (homeSaveSummary != null)
+            {
+                homeSaveSummary.Text = profileName;
+                homeSaveSummary.ToolTip = profileName;
+            }
             if (savePicker == null) return;
             activeSave.Text = UiText.T("当前使用  ") + profileName;
             var selected = savePicker.SelectedItem as SaveProfile;

@@ -136,7 +136,7 @@ namespace LarpLauncher
         private UIElement LauncherReleasePane()
         {
             var panel = new StackPanel();
-            panel.Children.Add(Text(EditorField.L("GitHub 启动器更新", "GitHub launcher releases"), 17, "Text", true));
+            panel.Children.Add(Text(EditorField.L("启动器更新", "Launcher updates"), 17, "Text", true));
             launcherReleaseDetails = HomeText("", 12, "Muted");
             launcherReleaseDetails.Margin = new Thickness(0, 5, 0, 7);
             AutomationProperties.SetAutomationId(launcherReleaseDetails, "GitHubLauncherReleaseDetails");
@@ -144,7 +144,7 @@ namespace LarpLauncher
 
             var automatic = new CheckBox
             {
-                Content = EditorField.L("运行期间自动提醒 GitHub 新发布", "Notify about new GitHub releases while running"),
+                Content = EditorField.L("有新版启动器时提醒我", "Notify me about new launcher versions"),
                 IsChecked = LauncherReleaseNotificationsEnabled(),
                 Margin = new Thickness(0, 0, 0, 6)
             };
@@ -168,7 +168,7 @@ namespace LarpLauncher
             launcherReleaseInstall = Button(EditorField.L("下载并安装…", "Download and install…"), InstallLauncherRelease, "Primary");
             AutomationProperties.SetAutomationId(launcherReleaseInstall, "GitHubLauncherInstall");
             launcherReleaseRestore = Button(EditorField.L("回退启动器…", "Restore launcher…"), RestoreLauncherRelease, "SubtleBtn");
-            launcherReleaseRefresh = Button(EditorField.L("立即检查", "Check now"), CheckLauncherRelease, "SubtleBtn");
+            launcherReleaseRefresh = Button(EditorField.L("检查启动器更新", "Check for launcher updates"), CheckLauncherRelease, "SubtleBtn");
             launcherReleaseOpen = Button(EditorField.L("查看 GitHub 发布", "View GitHub release"), OpenLauncherRelease, "SubtleBtn");
             launcherReleaseRead = Button(EditorField.L("将本版标为已读", "Mark this release as read"), MarkLauncherReleaseRead, "SubtleBtn");
             foreach (var action in new[] { launcherReleaseInstall, launcherReleaseRestore, launcherReleaseRefresh, launcherReleaseOpen, launcherReleaseRead })

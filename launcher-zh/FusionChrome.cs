@@ -17,7 +17,7 @@ namespace LarpLauncher
         private const double MinimumContentBesideMonitor = 810;
         private static readonly FontFamily TelemetryFont = new FontFamily("Consolas, Microsoft YaHei UI");
         private Button fusionStatus, monitorToggle;
-        private TextBlock fusionDirectory, fusionPhase, monitorCaption, trendCaption, monitorFps, monitorP99, monitorMemory, monitorProtection, monitorLog;
+        private TextBlock fusionPhase, monitorCaption, trendCaption, monitorFps, monitorP99, monitorMemory, monitorProtection, monitorLog;
         private ProgressBar fusionProgress, monitorBudget;
         private Border monitorPanel, railMarker;
         private Grid railTrack;
@@ -69,8 +69,8 @@ namespace LarpLauncher
 
         private void MoveRailMarker(bool animate)
         {
-            if (railTrack == null || !railTrack.IsLoaded || navigation[tab].ActualHeight <= 0) return;
-            var item = navigation[tab];
+            var item = navigation[tab == 1 ? 0 : tab];
+            if (railTrack == null || !railTrack.IsLoaded || item.ActualHeight <= 0) return;
             double y = item.TranslatePoint(new Point(0, (item.ActualHeight - railMarker.Height) / 2), railTrack).Y;
             if (animate && railMarker.IsVisible) Slide(railOffset, TranslateTransform.YProperty, railOffset.Y, y, 205);
             else
@@ -86,36 +86,26 @@ namespace LarpLauncher
             var panel = new StackPanel();
             var title = new DockPanel { LastChildFill = true };
             monitorToggle = Button(EditorField.L("运行面板", "Activity"), ToggleMonitor, "SubtleBtn");
-            monitorToggle.Margin = new Thickness(10, 0, 0, 0);
+            monitorToggle.Margin = new Thickness(8, 0, 0, 0);
+            monitorToggle.VerticalAlignment = VerticalAlignment.Center;
             AutomationProperties.SetAutomationId(monitorToggle, "FusionMonitorToggle");
             DockPanel.SetDock(monitorToggle, Dock.Right);
             title.Children.Add(monitorToggle);
             var release = LauncherReleaseBadge();
             DockPanel.SetDock(release, Dock.Right);
+            release.VerticalAlignment = VerticalAlignment.Center;
             title.Children.Add(release);
-            pageHeading = Text("", 18, "Text", true);
+            fusionStatus = Button("", OpenFusionStatus, "SubtleBtn");
+            fusionStatus.Margin = new Thickness(8, 0, 0, 0);
+            fusionStatus.VerticalAlignment = VerticalAlignment.Center;
+            AutomationProperties.SetAutomationId(fusionStatus, "FusionLaunchStatus");
+            DockPanel.SetDock(fusionStatus, Dock.Right);
+            title.Children.Add(fusionStatus);
+            pageHeading = Text("", 23, "Text", true);
             pageHeading.VerticalAlignment = VerticalAlignment.Center;
+            pageHeading.TextTrimming = TextTrimming.CharacterEllipsis;
             title.Children.Add(pageHeading);
             panel.Children.Add(title);
-
-            var row = new DockPanel { LastChildFill = true, Margin = new Thickness(0, 7, 0, 0) };
-            fusionStatus = Button("", OpenFusionStatus, "SubtleBtn");
-            fusionStatus.Margin = new Thickness(0, 0, 10, 0);
-            AutomationProperties.SetAutomationId(fusionStatus, "FusionLaunchStatus");
-            row.Children.Add(fusionStatus);
-            topRuntimeBadge = Text("", 11.5, "Muted");
-            topRuntimeBadge.MaxWidth = 194;
-            topRuntimeBadge.Margin = new Thickness(0, 0, 10, 0);
-            topRuntimeBadge.VerticalAlignment = VerticalAlignment.Center;
-            topRuntimeBadge.TextTrimming = TextTrimming.CharacterEllipsis;
-            row.Children.Add(topRuntimeBadge);
-            fusionDirectory = Text("", 11, "Muted");
-            fusionDirectory.FontFamily = TelemetryFont;
-            fusionDirectory.VerticalAlignment = VerticalAlignment.Center;
-            fusionDirectory.TextTrimming = TextTrimming.CharacterEllipsis;
-            AutomationProperties.SetAutomationId(fusionDirectory, "FusionGameFolder");
-            row.Children.Add(fusionDirectory);
-            panel.Children.Add(row);
 
             var operation = new DockPanel { LastChildFill = true };
             fusionProgress = new ProgressBar { Minimum = 0, Maximum = 1, Width = 75, Height = 3,
@@ -227,8 +217,9 @@ namespace LarpLauncher
             }
             setupDismissed = false;
             setupRequested = true;
-            SelectTab(HomeTab);
-            if (setupPrimary != null) setupPrimary.BringIntoView();
+            if (tab != HomeTab) SelectTab(HomeTab);
+            else RefreshSetupGuide();
+            if (setupGuide != null) setupGuide.BringIntoView();
         }
 
         private void LaunchFromUi()
@@ -275,8 +266,18 @@ namespace LarpLauncher
             else { label = EditorField.L("可以启动", "Ready to launch"); color = "Success"; }
             fusionStatus.Content = label;
             fusionStatus.Foreground = Brush(color);
-            fusionDirectory.Text = gameReady ? gameDirectory : EditorField.L("尚未选择游戏目录", "Game folder not selected");
-            fusionDirectory.ToolTip = fusionDirectory.Text;
+            fusionStatus.ToolTip = gameReady ? gameDirectory : EditorField.L("打开启动准备", "Open launch setup");
+            if (homeHeroSummary != null)
+            {
+                string explanation = busy ? label :
+                    !String.IsNullOrEmpty(launchFailure) ? EditorField.L("查看运行面板中的上次启动问题。", "Open Activity for the last launch issue.") :
+                    !gameReady ? EditorField.L("先选择包含游戏程序的文件夹。", "Start by choosing the folder containing the game.") :
+                    !runtimeReady ? EditorField.L("准备 Larp 运行库后就能启动。", "Set up the Larp runtime to play.") :
+                    !launchReady ? EditorField.L("检查当前存档和启动配置。", "Check your active save and launch setup.") :
+                    pending.Count > 0 || HomeSessionDirty() ? EditorField.L("启动时会保存当前修改。", "Launching will save your current changes.") : "";
+                homeHeroSummary.Text = explanation;
+                homeHeroSummary.Visibility = explanation.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            }
             string action = busy ? (HasFreshPipelineQueue
                 ? EditorField.L("正在编译管线", "Compiling pipelines") : label) : PrimaryLaunchLabel();
             if (!Equals(launch.Content, action)) { launch.Content = action; if (IsLoaded) Reveal(launch, .73, 140); }

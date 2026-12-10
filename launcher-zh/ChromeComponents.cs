@@ -12,7 +12,7 @@ namespace LarpLauncher
     internal sealed partial class LauncherWindow
     {
         private static readonly FontFamily MonoFont = new FontFamily("Cascadia Code, Consolas, Microsoft YaHei UI");
-        private TextBlock pageHeading, topRuntimeBadge;
+        private TextBlock pageHeading;
         private Border topBarPlate, footerOuterPlate;
         private TextBlock kpiFpsVal, kpiFpsSub, kpiP99Val, kpiP99Sub, kpiVramVal, kpiVramSub, kpiVramPct, kpiCacheVal;
         private ProgressBar kpiVramBar;
@@ -217,18 +217,5 @@ namespace LarpLauncher
             };
         }
 
-        private void UpdateChromeMetadata()
-        {
-            if (topRuntimeBadge != null)
-            {
-                topRuntimeBadge.Text = verifiedRuntimeTag != null
-                    ? "●  " + verifiedRuntimeTag + " " + EditorField.L("已核验", "Verified")
-                    : installedFingerprint == null
-                        ? "●  " + EditorField.L("未检测到运行库", "Runtime missing")
-                        : "●  " + (installedLabel ?? EditorField.L("未核验运行库", "Unverified build"));
-                topRuntimeBadge.ToolTip = topRuntimeBadge.Text;
-                topRuntimeBadge.Foreground = Brush(verifiedRuntimeTag != null ? "Success" : "Muted");
-            }
-        }
     }
 }

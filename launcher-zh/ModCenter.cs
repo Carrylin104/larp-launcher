@@ -244,7 +244,7 @@ namespace LarpLauncher
                                 game.SetMod(entry, enable, entry.Trainer ? (Action)(() => BackupBeforeTrainer(false)) : null);
                                 Say(EditorField.L("插件状态已保存。", "Plugin state saved."), false);
                             }
-                            finally { RefreshTrainerControls(); UpdateChromeMetadata(); }
+                            finally { RefreshTrainerControls(); }
                         });
                     };
                     row.Children.Add(toggle);

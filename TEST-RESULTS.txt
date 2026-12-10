@@ -1,6 +1,7 @@
-Larp Launcher v0.28.5 public local-import build
+Larp 启动器 v0.29.0 本地导入版
 
-178 launcher regression checks passed. The public EXE reports v0.28.5 and has no embedded plug-ins.
-GHST was verified with locally supplied files: enable, disable, re-enable, and preserve user configuration.
-DLSS 5 was verified with a local ZIP: import, enable, clean launch, restore on normal launch, and disable.
-These checks exercised isolated launcher and startup configuration. The game was not run.
+184 项回归通过，包含首次引导、存档与画面摘要、常用与高级设置导航、画面草稿和 F10 同步。
+13 项官方启动脚本参数检查通过，覆盖 Larp v1.3.0 和 v1.3.1-rc.3。
+5 项 DLSS 5 本地导入验证及 4 项 GHST 本地组件验证通过。
+在 840–1200 像素宽的窗口验证中英文界面，以及深色和 Stripe 浅色主题。
+验证使用隔离的测试目录，覆盖启动器和启动参数准备。

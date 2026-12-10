@@ -8,6 +8,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
@@ -21,7 +22,9 @@ namespace LarpLauncher
         private readonly TextBlock[] homeFrameHints = new TextBlock[HomePreset.All.Length];
         private readonly TextBlock[] homeValues = new TextBlock[4];
         private Button segSeriesX, segSeriesS;
-        private TextBlock homeRec, homeHeroSummary;
+        private TextBlock homeRec, homeHeroSummary, homeSaveSummary, homeGraphicsSummary, homeRuntimeSummary;
+        private Border homeSessionSummary;
+        private Button homeSetupAction;
 
         private sealed class ThemeStyle
         {
@@ -174,9 +177,11 @@ namespace LarpLauncher
         {
             homeMultiFrameBackends = game.ReadMultiFrameBackends();
             var body = new StackPanel { Margin = new Thickness(0, 0, 4, 12), MaxWidth = 1160 };
+            body.Children.Add(HomeHeroCard());
             setupGuide = BuildSetupGuide();
             body.Children.Add(setupGuide);
-            body.Children.Add(HomeHeroCard());
+            homeSessionSummary = HomeSessionSummary();
+            body.Children.Add(homeSessionSummary);
             body.Children.Add(HomePresetCard());
             body.Children.Add(HomeSection("launch", EditorField.L("启动设置", "Launch settings"), HomeLaunchSettings()));
             body.Children.Add(HomeSection("presets", UiText.T("自定义预设"), PersonalPresetsPanel()));
@@ -244,33 +249,78 @@ namespace LarpLauncher
         private Border HomeHeroCard()
         {
             var design = GetThemeStyle(ThemeIds[draftTheme]);
-            var scene = new Grid { MinHeight = 168 };
+            var scene = new Grid { MinHeight = 177, ClipToBounds = true };
             AddHomeHeroBackdrop(scene, design, new CornerRadius(design.HeroCorner));
-            var copy = new StackPanel { Margin = new Thickness(24, 22, 22, 21), VerticalAlignment = VerticalAlignment.Center };
-            var title = HomeText(design.DisplayTitle, 34, "Text", true);
+            var copy = new StackPanel { Margin = new Thickness(28, 21, 27, 23), MaxWidth = 580,
+                HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
+            var title = HomeText(design.DisplayTitle, 36, "Text", true);
             title.Foreground = new SolidColorBrush(design.TitleInk);
             title.FontFamily = new FontFamily(design.DisplayFont);
             title.FontWeight = design.DisplayWeight;
             copy.Children.Add(title);
             homeHeroSummary = HomeText("", 13, "Muted");
             homeHeroSummary.Foreground = new SolidColorBrush(design.DetailInk);
-            homeHeroSummary.Margin = new Thickness(0, 4, 0, 15);
+            homeHeroSummary.Margin = new Thickness(0, 5, 0, 0);
             copy.Children.Add(homeHeroSummary);
 
-            var actions = new WrapPanel();
+            var actions = new WrapPanel { Margin = new Thickness(0, 15, 0, 0) };
             Detach(launch);
             launch.Width = Double.NaN;
-            launch.MinWidth = 120;
-            launch.Margin = new Thickness(0, 0, 10, 4);
+            launch.MinWidth = 140;
+            launch.Margin = new Thickness(0, 0, 10, 3);
             actions.Children.Add(launch);
-            homeRestoreUpdate = Button(EditorField.L("回退上一版", "Roll back runtime"), RestoreUpdate, "SubtleBtn");
-            homeRestoreUpdate.MinHeight = 40;
-            homeRestoreUpdate.Padding = new Thickness(13, 5, 13, 5);
-            homeRestoreUpdate.Margin = new Thickness(0, 0, 8, 4);
-            actions.Children.Add(homeRestoreUpdate);
+            homeSetupAction = Button(EditorField.L("启动准备", "Launch setup"), ToggleHomeSetup, "SubtleBtn");
+            homeSetupAction.MinHeight = 40;
+            homeSetupAction.Padding = new Thickness(13, 4, 13, 4);
+            homeSetupAction.Margin = new Thickness(0, 0, 0, 3);
+            actions.Children.Add(homeSetupAction);
             copy.Children.Add(actions);
             scene.Children.Add(copy);
-            return new Border { Child = scene, Margin = new Thickness(0, 0, 0, 22) };
+            var banner = new Border { Child = scene, Margin = new Thickness(0, 0, 0, 14) };
+            AutomationProperties.SetAutomationId(banner, "HomeLaunchBanner");
+            return banner;
+        }
+
+        private Border HomeSessionSummary()
+        {
+            var cells = new UniformGrid { Columns = 3 };
+            cells.SizeChanged += delegate
+            {
+                int columns = cells.ActualWidth < 610 ? 1 : 3;
+                if (cells.Columns != columns) cells.Columns = columns;
+            };
+            cells.Children.Add(HomeSummaryLink(EditorField.L("当前存档", "Active save"),
+                "HomeActiveSave", SavesTab, out homeSaveSummary));
+            cells.Children.Add(HomeSummaryLink(UiText.T("画面设置"),
+                "HomeGraphicsSummary", 0, out homeGraphicsSummary));
+            cells.Children.Add(HomeSummaryLink(EditorField.L("Larp 运行库", "Larp runtime"),
+                "HomeRuntimeSummary", VersionsTab, out homeRuntimeSummary));
+            return Card(cells, new Thickness(5), new Thickness(0, 0, 0, 21));
+        }
+
+        private Button HomeSummaryLink(string title, string id, int destination, out TextBlock value)
+        {
+            var tile = new StackPanel();
+            tile.Children.Add(Text(title, 12, "Muted"));
+            value = Text("", 14, "Text", true);
+            value.Margin = new Thickness(0, 4, 0, 0);
+            value.TextTrimming = TextTrimming.CharacterEllipsis;
+            tile.Children.Add(value);
+            var content = new DockPanel { LastChildFill = true };
+            var next = NavIcon("M 6,4 L 10,8 L 6,12");
+            next.Margin = new Thickness(9, 0, 0, 0);
+            DockPanel.SetDock(next, Dock.Right);
+            content.Children.Add(next);
+            content.Children.Add(tile);
+            var button = Button("", () => SelectTab(destination), "Nav");
+            button.Content = content;
+            button.MinHeight = 52;
+            button.Padding = new Thickness(14, 6, 14, 6);
+            button.HorizontalContentAlignment = HorizontalAlignment.Stretch;
+            AutomationProperties.SetName(button, title);
+            AutomationProperties.SetAutomationId(button, id);
+            button.SetBinding(AutomationProperties.HelpTextProperty, new Binding("Text") { Source = value });
+            return button;
         }
 
         private UIElement HomeLaunchSettings()
@@ -302,6 +352,9 @@ namespace LarpLauncher
             AddTool(tools, EditorField.L("桌面与自动备份", "Desktop and automatic backups"), ShowDesktopOptions);
             AddTool(tools, EditorField.L("创建桌面快捷方式", "Create desktop shortcut"), CreateLaunchShortcut);
             AddTool(tools, EditorField.L("快捷安装到游戏目录", "Quick install to game folder"), OpenQuickInstallManual);
+            homeRestoreUpdate = Button(EditorField.L("回退上一版", "Roll back runtime"), RestoreUpdate, "SubtleBtn");
+            homeRestoreUpdate.Margin = new Thickness(0, 0, 6, 6);
+            tools.Children.Add(homeRestoreUpdate);
             stack.Children.Add(tools);
             var hotkeys = HomeText(EditorField.L("游戏内快捷键  F9 性能 / F10 画面 / F4 修改器",
                 "In-game shortcuts   F9 Performance / F10 Display / F4 Trainer"), 12, "Muted");
@@ -378,7 +431,9 @@ namespace LarpLauncher
 
                 if (!preset.IsUltimate)
                 {
-                    var detail = HomeText(preset.Detail, 12, "Muted");
+                    var detail = HomeText(preset.FrameRate == null
+                        ? EditorField.L("保留更多水面、阴影和光照细节", "Keep more detail in water, shadows, and lighting")
+                        : EditorField.L("适当降低特效，给帧率留出余量", "Reduce some effects to leave room for higher frame rates"), 12, "Muted");
                     detail.Margin = new Thickness(0, 4, 0, 0);
                     tile.Children.Add(detail);
                 }
@@ -414,10 +469,12 @@ namespace LarpLauncher
 
             string resolution = DraftValue("resolution");
             string displayResolution = resolution == "default" ? EditorField.L("默认分辨率", "Default resolution") : Display(resolution);
-            homeHeroSummary.Text = String.Join("  ·  ", new[] {
-                seriesS ? "Xbox Series S" : "Xbox Series X", displayResolution,
-                EditorField.L("帧生成 ", "Frame generation ") + Display(DraftValue("frame_generation"))
-            });
+            homeSessionSummary.Visibility = gameReady && runtimeReady ? Visibility.Visible : Visibility.Collapsed;
+            string generation = Display(DraftValue("frame_generation")).Replace('x', '×');
+            homeGraphicsSummary.Text = displayResolution + "  /  " + EditorField.L("帧生成 ", "Frame generation ") + generation;
+            homeRuntimeSummary.Text = installedLabel ?? StableWindows.Describe(detectedScript);
+            homeGraphicsSummary.ToolTip = homeGraphicsSummary.Text;
+            homeRuntimeSummary.ToolTip = homeRuntimeSummary.Text;
 
             var machine = homeMachine;
             int suggest = machine == null ? -1 : machine.Suggest();

@@ -210,6 +210,10 @@ namespace LarpLauncher
                 state == TrainerStatus.Disabled ? "已关闭，配置已保留" :
                 state == TrainerStatus.Conflict ? "发现另一版 GHST、重复文件或链接目录，请先检查 mods 和 mods-off。" :
                 missing ? "缺少 LarpCityExtras 里的修改器文件" : "可启用");
+            if (missing && problem == null)
+                trainerStatus.Text = EditorField.L(
+                    "请将兼容的 GHST 文件放到启动器旁的 LarpCityExtras 文件夹。",
+                    "Place the compatible GHST files in LarpCityExtras beside the launcher.");
             trainerStatus.Foreground = Brush(state == TrainerStatus.Conflict ? "Error" : "AccentInk");
             bool idle = !busy && !updating && !backingUpSave;
             enableTrainer.IsEnabled = idle && !missing &&

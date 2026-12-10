@@ -8,14 +8,22 @@
 
 | 版本 | 适合的环境 | 下载 |
 | --- | --- | --- |
-| **v0.28.5 最新版** | Windows x64，本地导入插件，适配官方 Windows NVIDIA 版 Larp | [Windows x64 ZIP](https://github.com/Carrylin104/larp-launcher/releases/download/v0.28.5/larp-launcher-zh-v0.28.5-win-x64.zip) · [源码 ZIP](https://github.com/Carrylin104/larp-launcher/releases/download/v0.28.5/v0.28.5-source.zip) · [SHA-256](https://github.com/Carrylin104/larp-launcher/releases/download/v0.28.5/SHA256SUMS.txt) · [发行说明](https://github.com/Carrylin104/larp-launcher/releases/tag/v0.28.5) |
-| **v0.28.0 上一版** | Windows x64，适配官方 Larp v1.3.0 Windows NVIDIA | [Windows x64 ZIP](https://github.com/Carrylin104/larp-launcher/releases/download/v0.28.0/larp-launcher-zh-v0.28.0-win-x64.zip) · [源码 ZIP](https://github.com/Carrylin104/larp-launcher/releases/download/v0.28.0/v0.28.0-source.zip) · [SHA-256](https://github.com/Carrylin104/larp-launcher/releases/download/v0.28.0/SHA256SUMS.txt) · [发行说明](https://github.com/Carrylin104/larp-launcher/releases/tag/v0.28.0) |
+| **v0.29.0 最新版** | Windows x64，新版界面，支持本地导入插件 | [Windows x64 ZIP](https://github.com/Carrylin104/larp-launcher/releases/download/v0.29.0/larp-launcher-zh-v0.29.0-win-x64.zip) · [源码 ZIP](https://github.com/Carrylin104/larp-launcher/releases/download/v0.29.0/v0.29.0-source.zip) · [SHA-256](https://github.com/Carrylin104/larp-launcher/releases/download/v0.29.0/SHA256SUMS.txt) · [发行说明](https://github.com/Carrylin104/larp-launcher/releases/tag/v0.29.0) |
+| **v0.28.5 上一版** | Windows x64，本地导入插件，适配官方 Windows NVIDIA 版 Larp | [Windows x64 ZIP](https://github.com/Carrylin104/larp-launcher/releases/download/v0.28.5/larp-launcher-zh-v0.28.5-win-x64.zip) · [源码 ZIP](https://github.com/Carrylin104/larp-launcher/releases/download/v0.28.5/v0.28.5-source.zip) · [SHA-256](https://github.com/Carrylin104/larp-launcher/releases/download/v0.28.5/SHA256SUMS.txt) · [发行说明](https://github.com/Carrylin104/larp-launcher/releases/tag/v0.28.5) |
+| **v0.28.0 历史版本** | Windows x64，适配官方 Larp v1.3.0 Windows NVIDIA | [Windows x64 ZIP](https://github.com/Carrylin104/larp-launcher/releases/download/v0.28.0/larp-launcher-zh-v0.28.0-win-x64.zip) · [源码 ZIP](https://github.com/Carrylin104/larp-launcher/releases/download/v0.28.0/v0.28.0-source.zip) · [SHA-256](https://github.com/Carrylin104/larp-launcher/releases/download/v0.28.0/SHA256SUMS.txt) · [发行说明](https://github.com/Carrylin104/larp-launcher/releases/tag/v0.28.0) |
 | **v0.26.0 历史版本** | 官方 Larp v1.3.0 Windows NVIDIA，支持自动调整显存预算 | [Windows x64 ZIP](https://github.com/Carrylin104/larp-launcher/releases/download/v0.26.0/Larp-0.26.0-for-1.3.0-win-x64.zip) · [源码](https://github.com/Carrylin104/larp-launcher/releases/download/v0.26.0/Larp-0.26.0-for-1.3.0-source.zip) · [发行说明与校验](https://github.com/Carrylin104/larp-launcher/releases/tag/v0.26.0) |
 | **v0.25.0 稳定版** | 已配置兼容的 Windows 版 Larp，使用快捷安装向导 | [Windows x64 ZIP](https://github.com/Carrylin104/larp-launcher/releases/download/v0.25.0/larp-launcher-zh-v0.25.0-win-x64.zip) · [源码](https://github.com/Carrylin104/larp-launcher/releases/download/v0.25.0/v0.25.0-source.zip) · [发行说明与校验](https://github.com/Carrylin104/larp-launcher/releases/tag/v0.25.0) |
 
 > 免安装包内含启动器和配套脚本。请准备自己的本地游戏文件。缺少兼容运行库时，可在启动器里下载官方完整包。
 
-## v0.28.5 新版功能
+## v0.29.0 新版功能
+
+- **首页提示下一步**。主按钮按进度引导选择游戏目录、准备 Larp 运行库和启动。点击当前存档、画面或运行库摘要，就能进入对应页面。
+- **画面设置更集中**。常用和高级设置在同一页切换。自动调整显存预算和分辨率、帧率选项放在一起。
+- **保存并启动**。有画面草稿时，可以先查看并单独保存，也可以在启动时一并保存修改。
+- **更新与排障更好找**。「版本管理」区分 Larp 运行库和启动器更新。「日志与目录」保留常用诊断入口，文件位置按需展开。
+
+## v0.28.5 的插件与运行库更新
 
 - **DLSS 5 神经渲染**。在「画面设置」导入本地插件 ZIP，可控制下次启动是否加载。单次纯净启动会跳过插件。
 - **GHST 修改器管理**。在「Mod 中心」启用兼容的本地 GHST 中文修改器，编辑配置或载具列表。
@@ -38,18 +46,22 @@
 - **GitHub 插件市场**。v0.26.0 支持从公开发行页导入 Windows x64 的 DLL、ASI 或 ZIP。安装前可查看文件和 SHA-256，再决定是否启用。
 - **首页整理**。v0.26.0 可在 Series X 和 Series S 之间切换，按需展开启动设置、自定义预设和硬件信息。
 
-## 界面截图
+## v0.29.0 界面截图
 
-![Larp 启动器 v0.25.0-rc.4 中文首页，显示启动、运行库回退和画面预设](docs/images/launcher-rc4-home-zh.png)
+### 首页
 
-_v0.25.0-rc.4 预览版首页_
+![v0.29.0 中文首页，显示启动按钮、当前存档、画面设置和 Larp 运行库](docs/images/v0.29.0/home-zh.png)
+
+### 画面设置
+
+![v0.29.0 中文画面设置，显示常用与高级设置切换、自动调整显存预算和保存并启动](docs/images/v0.29.0/graphics-zh.png)
 
 ## 能做什么
 
 | 页面 | 常见用途 |
 | --- | --- |
 | 首页 | 查看本机硬件；从 Series X／S 的画质、性能四档预设中选一个起点。 |
-| 画面设置 / 高级画面设置 | 调整输出分辨率、超分、帧生成和纹理等选项，也能调整手柄按键提示。高级选项是否可用取决于运行库和硬件。 |
+| 画面设置 | 在常用和高级之间切换，调整输出分辨率、超分、帧生成和纹理。可用选项取决于运行库和硬件。 |
 | 版本管理 | 浏览 LarpCity 官方发行，下载安装受支持的 Windows NVIDIA FULL 包，或回退到上一个运行库。 |
 | Mod 中心 | 导入本地 DLL 或 ASI 插件，管理兼容的 GHST 中文修改器。 |
 | 存档管理 | 导入 ZIP 或文件夹、备份当前存档、切换已导入的存档，或恢复原存档。 |
@@ -59,7 +71,7 @@ _v0.25.0-rc.4 预览版首页_
 ## 安装和第一次启动
 
 1. 准备装有 .NET Framework 4.8 的 Windows x64，以及本地游戏目录。
-2. 完整解压 v0.28.5 的 **Windows x64 ZIP**，运行 `Larp-Launcher-0.28.5.exe`。已有 Larp 环境时，可使用快捷安装，或将 EXE 和三份 `Larp.Home.*.ps1` 放到 Larp 根目录，与 `bin` 同级。
+2. 完整解压 v0.29.0 的 **Windows x64 ZIP**，运行 `Larp-Launcher-0.29.0.exe`。已有 Larp 环境时，可使用快捷安装，或将 EXE 和三份 `Larp.Home.*.ps1` 放到 Larp 根目录，与 `bin` 同级。
 3. 在首页选择本地游戏目录内的 `game_scarlett_master.exe`。缺少运行库时，点「下载并安装 Larp」获取官方 Windows NVIDIA 完整包。安装完成后，启动器会自动预检。
 4. 首页就绪后点「启动游戏」。首次加载时可打开「运行面板」查看阶段、耗时和管线队列。
 
@@ -113,6 +125,6 @@ _v0.25.0-rc.4 预览版首页_
 
 ## 校验、源码和反馈
 
-- **校验下载**。在下载目录用 PowerShell 运行 `Get-FileHash ./larp-launcher-zh-v0.28.5-win-x64.zip -Algorithm SHA256`，再与该版本的 `SHA256SUMS.txt` 比对。
-- **源码与构建**。参阅 [v0.28.5 源码和构建说明](https://github.com/Carrylin104/larp-launcher/blob/v0.28.5/BUILD-AND-TEST.txt)、[更新日志](https://github.com/Carrylin104/larp-launcher/blob/v0.28.5/launcher-zh/CHANGELOG.md) 和 [许可证](LICENSE)。
+- **校验下载**。在下载目录用 PowerShell 运行 `Get-FileHash ./larp-launcher-zh-v0.29.0-win-x64.zip -Algorithm SHA256`，再与该版本的 `SHA256SUMS.txt` 比对。
+- **源码与构建**。参阅 [v0.29.0 源码和构建说明](https://github.com/Carrylin104/larp-launcher/blob/v0.29.0/BUILD-AND-TEST.txt)、[更新日志](https://github.com/Carrylin104/larp-launcher/blob/v0.29.0/launcher-zh/CHANGELOG.md) 和 [许可证](LICENSE)。
 - **问题反馈：** 到 [Issues](https://github.com/Carrylin104/larp-launcher/issues) 留下启动器版本、Larp 运行库版本、Windows 版本、显卡、复现步骤和相关日志片段。请先遮住个人路径、用户名和其他私密信息，不要上传游戏文件或存档。

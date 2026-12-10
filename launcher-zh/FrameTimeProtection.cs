@@ -218,8 +218,8 @@ namespace LarpLauncher
             };
             panel.Children.Add(automaticFrameProtection);
             panel.Children.Add(HomeText(EditorField.L(
-                "显存持续吃紧且帧时间过高时，下次启动自动应用一次。支持官方 Larp 1.3.0。",
-                "After sustained VRAM pressure with slow frames, apply once at the next launch. Requires official Larp 1.3.0."), 12, "Muted"));
+                "显存持续吃紧并出现慢帧时，下次启动会应用一次预算。适用于官方 Larp 1.3.0。",
+                "Apply a one-time budget at the next launch after sustained VRAM pressure and slow frames. Works with official Larp 1.3.0."), 12, "Muted"));
             frameProtectionText = HomeText("", 12, "Muted");
             frameProtectionText.Margin = new Thickness(0, 3, 0, 0);
             panel.Children.Add(frameProtectionText);

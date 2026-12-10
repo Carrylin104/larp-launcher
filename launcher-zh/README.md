@@ -4,6 +4,12 @@
 
 [项目主页](https://github.com/Carrylin104/larp-launcher) · [发布历史](https://github.com/Carrylin104/larp-launcher/releases) · [Larp 上游指南](https://github.com/larpcity/larp/blob/main/docs/setup-and-quickstart.md)
 
+## v0.29.0 界面
+
+- 首页把启动、首次配置和当前会话信息放在一起。可直接点击存档、画面设置和 Larp 运行库进入相应页面。
+- 「画面设置」里切换常用和高级设置。启动时需要先保存的草稿会显示为「保存并启动」，也可以先查看并单独保存。
+- 「版本管理」分别显示 Larp 运行库和启动器更新。「日志与目录」把常用排障操作放在前面，日志文件和目录可按需展开。
+
 ## v0.28.5 本地导入版
 
 有受支持的 GHST 中文 v0.6.0 组件时，将 `ghst-trainer.dll`、`ghst-trainer-zh.ini` 和可选的 `ghst-trainer-zh-vehicles.example.txt` 放到 EXE 旁的 `LarpCityExtras` 文件夹，然后在「Mod 中心」点击「启用修改器」。其他版本可以用「导入插件」添加 DLL，导入后在 Mod 列表中启用。
@@ -47,7 +53,7 @@ Binance 使用深灰底和明黄按钮。Apple 使用珍珠白、海岸主图和
 
 - 首页提供启动准备和预检。顶栏显示游戏目录、运行库与启动状态。
 - 运行面板显示当前会话的原生 FPS、P99 与显存状态，并按窗口宽度停靠或展开。页面和面板动效遵循 Windows 动画设置。
-- 「版本管理 → GitHub 启动器更新」会提醒高于本机版本的正式发布。可在启动器内下载、校验并安装，更新前自动备份上一版，可从版本管理或同目录的 `Larp-Launcher-Restore.exe` 回退。
+- 「版本管理 → 启动器更新」会提醒高于本机版本的正式发布。可在启动器内下载、校验并安装，更新前自动备份上一版，可从版本管理或同目录的 `Larp-Launcher-Restore.exe` 回退。
 
 ## v0.26.0 的帧时间保护
 
@@ -161,10 +167,10 @@ Binance 使用深灰底和明黄按钮。Apple 使用珍珠白、海岸主图和
 
 ## 校验与构建
 
-Windows x64 免安装包为 `larp-launcher-zh-v0.28.5-win-x64.zip`，源码包为 `v0.28.5-source.zip`。解压免安装包后运行 `Larp-Launcher-0.28.5.exe`。可用随包提供的 SHA256SUMS.txt 核验两个 ZIP。
+Windows x64 免安装包为 `larp-launcher-zh-v0.29.0-win-x64.zip`，源码包为 `v0.29.0-source.zip`。解压免安装包后运行 `Larp-Launcher-0.29.0.exe`。可用随包提供的 SHA256SUMS.txt 核验两个 ZIP。
 
 ```powershell
-Get-FileHash .\larp-launcher-zh-v0.28.5-win-x64.zip, .\v0.28.5-source.zip -Algorithm SHA256
+Get-FileHash .\larp-launcher-zh-v0.29.0-win-x64.zip, .\v0.29.0-source.zip -Algorithm SHA256
 ```
 
 在安装了 .NET Framework 4.8 的 64 位 Windows 上，从本仓库的 `launcher-zh` 目录运行。

@@ -112,7 +112,6 @@ namespace LarpLauncher
         private Panel navPlate, footerPlate, appearanceFooter;
         private Border appearanceFooterCard;
         private Border sidePlate,sidePhotoBackdrop;
-        private TextBlock pictureLabel;
         private readonly Dictionary<string,LiveSwatch> swatches=new Dictionary<string,LiveSwatch>();
         private string appearanceDir, appearanceWarning="";
         private int draftTheme,savedTheme,draftStrength=DefaultStrength,savedStrength=DefaultStrength;
@@ -247,11 +246,6 @@ namespace LarpLauncher
             if(topBarPlate!=null)topBarPlate.Background=full?Brush("Surface"):null;
             if(footerOuterPlate!=null)footerOuterPlate.Background=full?Brush("Surface"):null;
             if(footerPlate!=null)footerPlate.Background=null;
-            if(pictureLabel!=null){
-                pictureLabel.HorizontalAlignment=HorizontalAlignment.Left;
-                pictureLabel.Background=full?Brush("Surface"):null;
-                // Background paint only; the heading occupies the same bounds in both modes.
-            }
         }
         private void PaintWallpaper(){
             SetPalette();

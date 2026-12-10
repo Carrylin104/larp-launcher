@@ -38,7 +38,9 @@ namespace LarpLauncher
             if (!runtimeReady)
                 return CanInstallRuntimeFromSetup ? EditorField.L("下载并安装 Larp", "Download and install Larp")
                     : EditorField.L("配置运行库", "Set up runtime");
-            return launchReady ? UiText.T("启动游戏") : EditorField.L("修复启动配置", "Fix launch setup");
+            if (!launchReady) return EditorField.L("修复启动配置", "Fix launch setup");
+            return pending.Count > 0 || HomeSessionDirty()
+                ? EditorField.L("保存并启动", "Save and launch") : UiText.T("启动游戏");
         }
 
         private bool CanInstallRuntimeFromSetup

@@ -197,20 +197,23 @@ internal static class Astra130Tests{
          Check(badge.Visibility == System.Windows.Visibility.Collapsed && installRelease.Visibility == System.Windows.Visibility.Collapsed &&
              !(bool)claimNotice.Invoke(window, new object[] { LauncherWindow.LauncherVersion }),
              "the installed version cannot notify or offer reinstallation");
-         applyReleaseWithAsset("v0.28.6");
-         Check(badge.Visibility == System.Windows.Visibility.Visible && badge.Content.ToString().Contains("v0.28.6") &&
+         var launcherVersion = new Version(LauncherWindow.LauncherVersion.Substring(1));
+         string futureLauncher = "v" + new Version(launcherVersion.Major, launcherVersion.Minor, launcherVersion.Build + 1);
+         string anotherRelease = "v" + new Version(launcherVersion.Major, launcherVersion.Minor, launcherVersion.Build + 2);
+         applyReleaseWithAsset(futureLauncher);
+         Check(badge.Visibility == System.Windows.Visibility.Visible && badge.Content.ToString().Contains(futureLauncher) &&
              installRelease.Visibility == System.Windows.Visibility.Visible,
              "a newer stable release shows the notice and in-app install action");
-         Check((bool)claimNotice.Invoke(window, new object[] { "v0.28.6" }), "first release notice is recorded");
+         Check((bool)claimNotice.Invoke(window, new object[] { futureLauncher }), "first release notice is recorded");
          typeof(LauncherWindow).GetField("launcherNotifiedTag", instancePrivate).SetValue(window, null);
-         Check(!(bool)claimNotice.Invoke(window, new object[] { "v0.28.6" }), "recorded release does not notify twice across app sessions");
+         Check(!(bool)claimNotice.Invoke(window, new object[] { futureLauncher }), "recorded release does not notify twice across app sessions");
          saveReleasePreference.Invoke(window, new object[] { "launcher_release_notifications", "0" });
-         Check(!(bool)claimNotice.Invoke(window, new object[] { "v0.29.0" }), "automatic release notice respects the opt-out");
+         Check(!(bool)claimNotice.Invoke(window, new object[] { anotherRelease }), "automatic release notice respects the opt-out");
          typeof(LauncherWindow).GetMethod("MarkLauncherReleaseRead", instancePrivate).Invoke(window, null);
-         applyReleaseWithAsset("v0.28.6");
-         Check(badge.Visibility == System.Windows.Visibility.Collapsed && releaseDetails.Text.Contains("v0.28.6") &&
+         applyReleaseWithAsset(futureLauncher);
+         Check(badge.Visibility == System.Windows.Visibility.Collapsed && releaseDetails.Text.Contains(futureLauncher) &&
              installRelease.Visibility == System.Windows.Visibility.Visible &&
-             new GameFiles(root).DesktopPreferences().GetEntry("launcher_read_release") == "v0.28.6",
+             new GameFiles(root).DesktopPreferences().GetEntry("launcher_read_release") == futureLauncher,
              "reading an update clears the badge and preserves the install action");
          Check(LauncherReleaseCheck.ReleasePage("v0.26.0") == LauncherReleaseCheck.Project + "/tag/v0.26.0",
              "release action uses the pinned GitHub repository");
@@ -253,6 +256,40 @@ internal static class Astra130Tests{
          set("detectedScript", game.DetectScript());
          refresh();
          Check(gameLaunch.IsEnabled && gameLaunch.Content.ToString() == "启动游戏", "ready setup offers normal start");
+
+         var click = new System.Windows.RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent);
+         var say = windowType.GetMethod("Say", instancePrivate);
+         say.Invoke(window, new object[] { "", false });
+         tabSelector.Invoke(window, new object[] { 6 });
+         var footer = (System.Windows.Controls.Border)field("footerOuterPlate");
+         var context = (System.Windows.Controls.Border)field("homeSessionSummary");
+         var links = (System.Windows.Controls.Primitives.UniformGrid)context.Child;
+         Check(context.Visibility == shown && links.Children.Count == 3 &&
+             System.Windows.Automation.AutomationProperties.GetHelpText((System.Windows.Controls.Button)links.Children[0]) == game.Saves.List()[0].Name,
+             "ready home exposes the active save, graphics and runtime as named actions");
+         Check(footer.Visibility == System.Windows.Visibility.Collapsed,
+             "home has no save bar when there are no changes or messages");
+         ((System.Windows.Controls.Button)links.Children[1]).RaiseEvent(click);
+         Check((int)field("tab") == 0 && footer.Visibility == shown, "the graphics summary opens the common settings");
+         var draft = (Dictionary<string,string>)field("pending");
+         draft["gamma"] = "19";
+         refresh();
+         Check(gameLaunch.Content.ToString() == "保存并启动" && ((System.Windows.Controls.Button)field("save")).IsEnabled,
+             "the launch action discloses that pending graphics edits will be saved");
+         tabSelector.Invoke(window, new object[] { 1 });
+         var nav = (Dictionary<int,System.Windows.Controls.Button>)field("navigation");
+         Check(!nav.ContainsKey(1) && System.Windows.Automation.AutomationProperties.GetItemStatus(nav[0]) == "当前页",
+             "advanced settings keep the same active graphics entry in navigation");
+         draft.Remove("gamma");
+         tabSelector.Invoke(window, new object[] { 6 });
+         set("gameDirectory", "");
+         refresh();
+         Check(((System.Windows.Controls.Border)field("homeSessionSummary")).Visibility == System.Windows.Visibility.Collapsed &&
+             ((System.Windows.Controls.Border)field("setupGuide")).Visibility == shown &&
+             ((System.Windows.Controls.Button)field("setupGameAction")).Visibility == System.Windows.Visibility.Collapsed,
+             "first-run Home highlights folder selection once and shows setup steps");
+         set("gameDirectory", Path.Combine(root, "dummy game"));
+         refresh();
          try { game.CheckBeforeLaunch("", false); throw new Exception("Missing folder accepted"); }
          catch (LaunchCheckError error)
          {
